@@ -1259,12 +1259,40 @@
       background: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
+    .sheet-ai-box {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 82vh;
+      height: 82dvh;
+      max-height: 760px;
+      overflow: hidden !important;
+      padding: 12px 14px 16px !important;
+      transform: none !important;
+    }
+    .sheet-ai-box .sheet-grab { flex-shrink: 0; }
+    .sheet-ai-box .sheet-head {
+      position: relative !important;
+      top: 0 !important;
+      flex-shrink: 0;
+      margin-bottom: 8px !important;
+      padding: 6px 0 10px !important;
+    }
+    .sheet-ai-box .chip-row { flex-shrink: 0; }
+    .sheet-ai-box .ai-input-row {
+      flex-shrink: 0;
+      background: var(--sheet-bg);
+      padding-bottom: env(safe-area-inset-bottom, 4px);
+    }
+    #sheet-ai { z-index: 90; align-items: flex-end; }
+    #sheet-ai-settings { z-index: 95; }
     .ai-chat-log {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 50vh;
+      flex: 1 1 auto;
+      min-height: 160px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 6px 2px 10px;
     }
     .ai-msg {
@@ -2478,9 +2506,9 @@
 
   <!-- CP AI ASSISTANT CHAT & VOICE SHEET -->
   <div id="sheet-ai" class="sheet-overlay">
-    <div class="sheet" style="display:flex;flex-direction:column;">
+    <div class="sheet sheet-ai-box">
       <div class="sheet-grab"></div>
-      <div class="sheet-head" style="margin-bottom:8px;">
+      <div class="sheet-head">
         <button class="back-btn" onclick="closeSheet('sheet-ai')" aria-label="Back">‹</button>
         <div style="text-align:center;">
           <h2 class="sheet-title" style="font-size:16px;">CP AI Assistant</h2>
@@ -2488,7 +2516,7 @@
         </div>
         <button class="back-btn" onclick="openAISettings()" aria-label="AI Settings" title="AI API Key Settings" style="font-size:16px;">⚙</button>
       </div>
-      <div class="chip-row" style="padding:2px 0 8px;flex-shrink:0;">
+      <div class="chip-row" style="padding:2px 0 8px;">
         <button class="chip" onclick="sendAIPrompt('Aaj ki sale kitni hui?')">Today's sale?</button>
         <button class="chip" onclick="sendAIPrompt('Low stock check karo')">Low stock?</button>
         <button class="chip" onclick="sendAIPrompt('5 kg paneer add karo')">+5kg paneer</button>
@@ -2517,28 +2545,30 @@
       </div>
       <div class="card" style="background:var(--glass-2);margin-bottom:12px;">
         <div style="font-size:12.5px;line-height:1.5;color:var(--muted);">
-          <strong style="color:var(--text);">2 Modes:</strong> Bina API key ke bhi free offline Hinglish voice/chat mode turant kaam karega. Apni <strong style="color:var(--accent);">OpenRouter</strong>, <strong style="color:var(--accent);">Gemini</strong> ya <strong style="color:var(--accent);">OpenAI</strong> API key dalne par AI bilkul natural conversation + smart multi-step actions samjhega!
+          <strong style="color:var(--text);">2 Modes:</strong> Bina API key ke bhi free offline Hinglish mode chalega. Apni <strong style="color:var(--accent);">Google Gemini</strong> (<code>AIza...</code>), <strong style="color:var(--accent);">OpenRouter</strong> ya <strong style="color:var(--accent);">OpenAI</strong> API key dalne par AI natural baat-cheet + multi-step actions samjhega!
         </div>
       </div>
       <div class="field">
         <label for="ai-provider">AI Provider</label>
         <select id="ai-provider" onchange="onAIProviderChange()">
-          <option value="openrouter">OpenRouter (Recommended — many models)</option>
-          <option value="gemini">Google Gemini (AI Studio Key)</option>
+          <option value="gemini">Google Gemini (AI Studio Key — Recommended)</option>
+          <option value="openrouter">OpenRouter (Many models)</option>
           <option value="openai">OpenAI (GPT)</option>
         </select>
       </div>
       <div class="field">
         <label for="ai-model">Model Name</label>
-        <input id="ai-model" class="input" type="text" placeholder="google/gemini-2.0-flash-001" />
+        <input id="ai-model" class="input" type="text" placeholder="gemini-2.0-flash" />
       </div>
       <div class="field">
         <label for="ai-api-key">API Key (saved only on this phone)</label>
-        <input id="ai-api-key" class="input" type="password" placeholder="Paste sk-or-... / AIza... / sk-..." />
+        <input id="ai-api-key" class="input" type="password" placeholder="Paste AIza... / sk-or-... / sk-..." />
       </div>
-      <div style="display:flex;gap:8px;margin-top:8px;">
+      <div id="ai-test-status" style="font-size:12px;color:var(--muted);margin:4px 0 8px;min-height:16px;"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
         <button class="btn btn-green" style="flex:1;" onclick="saveAISettings()">Save AI Key</button>
-        <button class="btn" onclick="clearAIKey()">Clear Key</button>
+        <button class="btn" onclick="testAIKey()">Test Key</button>
+        <button class="btn" onclick="clearAIKey()">Clear</button>
       </div>
       <button class="btn btn-block" style="margin-top:8px;" onclick="closeSheet('sheet-ai-settings');openCPAI();">Open CP AI Chat</button>
       <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45;">
@@ -5659,14 +5689,18 @@
 
     function ensureAIConfig() {
       if (!state.aiConfig) {
-        state.aiConfig = { provider: 'openrouter', model: AI_DEFAULT_MODELS.openrouter, apiKey: '' };
+        state.aiConfig = { provider: 'gemini', model: AI_DEFAULT_MODELS.gemini, apiKey: '' };
       }
       return state.aiConfig;
     }
 
+    function cleanAIKey(raw) {
+      return String(raw || '').trim().replace(/^["'`]+|["'`]+$/g, '');
+    }
+
     function isAIConfigured() {
       const cfg = ensureAIConfig();
-      return !!(cfg.apiKey && cfg.apiKey.trim().length > 8);
+      return !!(cfg.apiKey && cleanAIKey(cfg.apiKey).length > 8);
     }
 
     function updateAIStatusUI() {
@@ -5684,7 +5718,7 @@
       if (st) {
         st.textContent = smart
           ? `Connected (${cfg.provider} · ${cfg.model || AI_DEFAULT_MODELS[cfg.provider]})`
-          : 'Voice & chat control · Add API key for Smart AI';
+          : 'Voice & chat control · Add Gemini API key';
       }
       if (badge) {
         badge.textContent = smart ? `Smart AI · ${cfg.provider}` : 'Free Offline Mode';
@@ -5694,32 +5728,80 @@
 
     function openAISettings() {
       const cfg = ensureAIConfig();
-      document.getElementById('ai-provider').value = cfg.provider || 'openrouter';
-      document.getElementById('ai-model').value = cfg.model || AI_DEFAULT_MODELS[cfg.provider || 'openrouter'];
+      const p = cfg.provider || 'gemini';
+      document.getElementById('ai-provider').value = p;
+      document.getElementById('ai-model').value = cfg.model || AI_DEFAULT_MODELS[p];
       document.getElementById('ai-api-key').value = cfg.apiKey || '';
+      const ts = document.getElementById('ai-test-status');
+      if (ts) { ts.textContent = ''; ts.style.color = 'var(--muted)'; }
       openSheet('sheet-ai-settings');
     }
 
     function onAIProviderChange() {
       const p = document.getElementById('ai-provider').value;
       document.getElementById('ai-model').value = AI_DEFAULT_MODELS[p] || '';
+      const ts = document.getElementById('ai-test-status');
+      if (ts) ts.textContent = '';
     }
 
     function saveAISettings() {
       const cfg = ensureAIConfig();
       cfg.provider = document.getElementById('ai-provider').value;
       cfg.model = (document.getElementById('ai-model').value || '').trim() || AI_DEFAULT_MODELS[cfg.provider];
-      cfg.apiKey = (document.getElementById('ai-api-key').value || '').trim();
+      cfg.apiKey = cleanAIKey(document.getElementById('ai-api-key').value);
       saveState();
       updateAIStatusUI();
       closeSheet('sheet-ai-settings');
       toast(cfg.apiKey ? `Smart AI (${cfg.provider}) saved!` : 'Switched to Free Offline Mode');
     }
 
+    async function testAIKey() {
+      const ts = document.getElementById('ai-test-status');
+      const provider = document.getElementById('ai-provider').value;
+      const model = (document.getElementById('ai-model').value || '').trim() || AI_DEFAULT_MODELS[provider];
+      const key = cleanAIKey(document.getElementById('ai-api-key').value);
+      if (!key) {
+        if (ts) { ts.style.color = 'var(--danger-text)'; ts.textContent = 'Pehle API key paste karein!'; }
+        return;
+      }
+      if (ts) { ts.style.color = 'var(--muted)'; ts.textContent = 'Testing connection...'; }
+      try {
+        let okText = '';
+        if (provider === 'gemini') {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }] })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+          okText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'OK';
+        } else {
+          const url = provider === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+            body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply OK' }] })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+          okText = data.choices?.[0]?.message?.content || 'OK';
+        }
+        const cfg = ensureAIConfig();
+        cfg.provider = provider; cfg.model = model; cfg.apiKey = key;
+        saveState(); updateAIStatusUI();
+        if (ts) { ts.style.color = 'var(--accent)'; ts.textContent = `✓ Connected & Saved! (${okText.trim().slice(0, 24)})`; }
+      } catch (err) {
+        if (ts) { ts.style.color = 'var(--danger-text)'; ts.textContent = `✗ Error: ${err.message}`; }
+      }
+    }
+
     function clearAIKey() {
       const cfg = ensureAIConfig();
       cfg.apiKey = '';
       document.getElementById('ai-api-key').value = '';
+      const ts = document.getElementById('ai-test-status');
+      if (ts) ts.textContent = '';
       saveState();
       updateAIStatusUI();
       toast('AI key cleared — Free Mode active');
@@ -5738,6 +5820,8 @@
       }
       renderAIChat();
       openSheet('sheet-ai');
+      const aiSheet = document.querySelector('#sheet-ai .sheet');
+      if (aiSheet) aiSheet.scrollTop = 0;
     }
 
     function clearAIChat() {
@@ -6049,7 +6133,7 @@
 
     async function callSmartAI(userText) {
       const cfg = ensureAIConfig();
-      const key = cfg.apiKey.trim();
+      const key = cleanAIKey(cfg.apiKey);
       const model = (cfg.model || AI_DEFAULT_MODELS[cfg.provider]).trim();
       const snap = buildAIPosSnapshot();
       const systemPrompt = `You are CP AI, the smart Hinglish-speaking restaurant manager assistant inside Chilly Punjab POS (Meerut Cantt).
