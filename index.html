@@ -633,14 +633,14 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border-radius: 999px;
-      padding: 7px 10px;
+      padding: 6px 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
     }
     .nav-btn {
-      width: 50px; height: 50px;
+      width: 46px; height: 46px;
       border-radius: 999px;
       border: none;
       background: transparent;
@@ -648,6 +648,7 @@
       display: grid;
       place-items: center;
       cursor: pointer;
+      position: relative;
       transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
     }
     .nav-btn.active {
@@ -1795,6 +1796,10 @@
       <button class="nav-btn" data-tab="reports" aria-label="Reports">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="4" height="10" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="16" y="13" width="4" height="7" rx="1"/></svg>
       </button>
+      <button class="nav-btn" id="nav-ai-btn" onclick="openCPAI()" aria-label="CP AI Assistant" title="CP AI Assistant">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3"/><path d="M17.5 4.5h3"/><path d="M5 17v3"/><path d="M3.5 18.5h3"/></svg>
+        <span id="nav-ai-dot" style="display:none;position:absolute;top:9px;right:9px;width:6px;height:6px;border-radius:999px;background:var(--accent);"></span>
+      </button>
       <button class="nav-btn" data-tab="more" aria-label="More">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><circle cx="15" cy="17" r="2.2" fill="currentColor"/></svg>
       </button>
@@ -2471,12 +2476,6 @@
     </div>
   </div>
 
-  <!-- FLOATING CP AI ASSISTANT BUTTON -->
-  <button id="cp-ai-fab" class="cp-ai-fab no-print" onclick="openCPAI()" aria-label="Open CP AI Assistant">
-    <span class="cp-ai-fab-dot"></span>
-    <span>CP AI</span>
-  </button>
-
   <!-- CP AI ASSISTANT CHAT & VOICE SHEET -->
   <div id="sheet-ai" class="sheet-overlay">
     <div class="sheet" style="display:flex;flex-direction:column;">
@@ -3107,11 +3106,11 @@
     function switchTab(tab) {
       currentTab = tab; tapHaptic();
       document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === 'screen-' + tab));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       window.scrollTo({ top: 0, behavior: 'instant' });
       renderAll();
     }
-    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
     /* ========= CHARTS ========= */
     function smoothPath(pts) {
@@ -5676,6 +5675,8 @@
       const pill = document.getElementById('more-ai-pill');
       const st = document.getElementById('more-ai-status');
       const badge = document.getElementById('ai-mode-badge');
+      const navDot = document.getElementById('nav-ai-dot');
+      if (navDot) navDot.style.display = smart ? 'block' : 'none';
       if (pill) {
         pill.textContent = smart ? 'Smart AI' : 'Free';
         pill.className = 'ai-status-pill' + (smart ? '' : ' offline');
