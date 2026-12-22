@@ -1747,6 +1747,7 @@
         <h1 class="page-title" style="margin:0;">Tables</h1>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
           <button class="btn btn-sm" onclick="openMenuQR()">QR</button>
+          <button class="btn btn-sm" onclick="openWaitlist()">Waitlist <span id="tables-wait-badge" class="badge badge-warn" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
           <button class="btn btn-sm" onclick="openOnlineOrders()">Online <span id="tables-online-badge" class="badge-live" style="display:none;">0</span></button>
           <button class="btn btn-sm" onclick="openKDS()">KDS <span id="tables-kds-badge" class="badge badge-green" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
           <button class="btn btn-sm btn-green" onclick="openOrderSheet('takeaway')">+ Takeaway</button>
@@ -2145,11 +2146,14 @@
       </div>
       <div class="chip-row" style="margin-bottom:12px;flex-wrap:wrap;">
         <button class="chip" onclick="setNoteText('Less spicy')">Less spicy</button>
+        <button class="chip" onclick="setNoteText('Extra spicy')">Extra spicy</button>
         <button class="chip" onclick="setNoteText('No onion')">No onion</button>
+        <button class="chip" onclick="setNoteText('No garlic')">No garlic</button>
         <button class="chip" onclick="setNoteText('Extra cheese')">Extra cheese</button>
         <button class="chip" onclick="setNoteText('Jain style')">Jain style</button>
         <button class="chip" onclick="setNoteText('Extra crispy')">Extra crispy</button>
         <button class="chip" onclick="setNoteText('No mayo')">No mayo</button>
+        <button class="chip" style="border-color:rgba(248,113,113,0.4);color:var(--danger-text);" onclick="setNoteText('Nut allergy!')">Nut allergy</button>
       </div>
       <div class="field"><label for="note-input">Custom note</label><input id="note-input" class="input" type="text" placeholder="e.g. Pack chutney separate" /></div>
       <button class="btn btn-green btn-block" onclick="saveItemNote()">Save note</button>
@@ -2413,10 +2417,11 @@
       <div class="card">
         <h3 class="card-title" style="margin-bottom:10px;" id="menu-form-title">Add new item</h3>
         <div class="field"><input id="new-item-name" class="input" type="text" placeholder="Dish name (e.g. Butter Chicken)" /></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <input id="new-item-price" class="input tabular" type="number" placeholder="Price ₹" />
-          <select id="new-item-cat"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <input id="new-item-price" class="input tabular" type="number" placeholder="Sell Price ₹" />
+          <input id="new-item-cost" class="input tabular" type="number" placeholder="Making Cost ₹" />
         </div>
+        <div class="field" style="margin-bottom:10px;"><select id="new-item-cat"></select></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <span class="micro-label">Type</span>
           <div class="chip-row" style="padding:0;">
@@ -2548,7 +2553,54 @@
         </div>
         <button class="btn btn-green btn-block btn-sm" onclick="addInventoryItem()">+ Add Stock Item</button>
       </div>
+      <button class="btn btn-block" style="margin-bottom:12px;border-color:var(--accent-border);color:var(--accent);" onclick="shareLowStockPO()">WhatsApp Reorder (Low Stock PO)</button>
       <div id="inv-list"></div>
+      <div class="card" style="margin-top:12px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h3 class="card-title">Waste & Spoilage Log</h3>
+          <span id="waste-total-badge" class="badge badge-dark tabular">₹0 loss</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.2fr 0.7fr 0.9fr;gap:6px;margin-bottom:8px;">
+          <input id="waste-item" class="input" type="text" placeholder="Item name" />
+          <input id="waste-qty" class="input tabular" type="number" step="0.5" min="0.1" placeholder="Qty" />
+          <input id="waste-loss" class="input tabular" type="number" min="0" placeholder="Loss ₹" />
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <select id="waste-reason" style="flex:1;">
+            <option value="Burnt">Burnt / Overcooked</option>
+            <option value="Expired">Expired / Spoiled</option>
+            <option value="Spilled">Spilled / Dropped</option>
+            <option value="Returned">Customer Returned</option>
+          </select>
+          <button class="btn btn-sm btn-danger" onclick="logWasteItem()" style="flex-shrink:0;">Log Waste</button>
+        </div>
+        <div id="waste-log-list" style="font-size:12px;color:var(--muted);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WAITLIST & RESERVATIONS QUEUE SHEET (SpotOn style) -->
+  <div id="sheet-waitlist" class="sheet-overlay">
+    <div class="sheet">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <button class="back-btn" onclick="closeSheet('sheet-waitlist')" aria-label="Back">‹</button>
+        <h2 class="sheet-title">Waitlist & Queue</h2>
+        <span id="wait-count-badge" class="badge badge-warn">0 Waiting</span>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Add waiting guest</h3>
+        <div style="display:grid;grid-template-columns:1.4fr 0.6fr;gap:8px;margin-bottom:8px;">
+          <input id="wait-name" class="input" type="text" placeholder="Guest name" />
+          <input id="wait-pax" class="input tabular" type="number" min="1" max="20" value="2" placeholder="Pax" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <input id="wait-phone" class="input tabular" type="tel" placeholder="Phone (optional)" />
+          <input id="wait-note" class="input" type="text" placeholder="Note / AC / Outdoor" />
+        </div>
+        <button class="btn btn-green btn-block btn-sm" onclick="addWaitlistGuest()">+ Add to Waitlist</button>
+      </div>
+      <div id="waitlist-items"></div>
     </div>
   </div>
 
@@ -4662,6 +4714,7 @@
       document.getElementById('menu-cancel-edit-btn').style.display = 'inline-flex';
       document.getElementById('new-item-name').value = m.name;
       document.getElementById('new-item-price').value = m.price;
+      const costEl = document.getElementById('new-item-cost'); if (costEl) costEl.value = m.cost || '';
       document.getElementById('new-item-cat').value = m.cat;
       newItemVeg = !!m.veg; updateVegChips();
       document.getElementById('sheet-menu').querySelector('.sheet').scrollTo({ top: 0, behavior: 'smooth' });
@@ -4673,23 +4726,27 @@
       document.getElementById('menu-cancel-edit-btn').style.display = 'none';
       document.getElementById('new-item-name').value = '';
       document.getElementById('new-item-price').value = '';
+      const costEl = document.getElementById('new-item-cost'); if (costEl) costEl.value = '';
     }
     function saveMenuItem() {
       if (state.role !== 'Owner') { toast('Only Owner can edit menu'); return; }
       const name = document.getElementById('new-item-name').value.trim();
       const price = Number(document.getElementById('new-item-price').value);
+      const costRaw = Number(document.getElementById('new-item-cost')?.value) || 0;
+      const cost = costRaw > 0 ? Math.round(costRaw) : 0;
       const cat = document.getElementById('new-item-cat').value;
       if (!name || !(price > 0)) { toast('Enter valid name & price'); return; }
       if (editingMenuId) {
         const m = state.menu.find(x => x.id === editingMenuId);
-        if (m) { m.name = name; m.price = Math.round(price); m.cat = cat; m.veg = newItemVeg; }
+        if (m) { m.name = name; m.price = Math.round(price); m.cost = cost; m.cat = cat; m.veg = newItemVeg; }
         logAudit('Menu Edited', `${name} · ${fmtINR(price)} (${cat})`);
         toast(`Updated ${name}`); cancelMenuEdit();
       } else {
-        state.menu.unshift({ id: 'm' + Date.now(), name, cat, price: Math.round(price), veg: newItemVeg, avail: true });
+        state.menu.unshift({ id: 'm' + Date.now(), name, cat, price: Math.round(price), cost, veg: newItemVeg, avail: true });
         logAudit('Menu Added', `${name} · ${fmtINR(price)} (${cat})`);
         document.getElementById('new-item-name').value = '';
         document.getElementById('new-item-price').value = '';
+        const costEl = document.getElementById('new-item-cost'); if (costEl) costEl.value = '';
         toast(`Added ${name}`);
       }
       saveState(); renderMenuManageList(); renderMore();
@@ -4714,11 +4771,13 @@
     function renderMenuManageList() {
       document.getElementById('menu-manage-list').innerHTML = state.menu.map(m => {
         const oos = m.avail === false;
+        const marginPct = (m.cost > 0 && m.price > 0) ? Math.round(((m.price - m.cost) / m.price) * 100) : null;
+        const marginCls = marginPct === null ? '' : marginPct >= 60 ? 'badge-green' : marginPct >= 40 ? 'badge-warn' : 'badge-dark';
         return `
           <div class="menu-item-card ${oos ? 'oos' : ''}">
             <div class="row-main">
-              <div style="font-weight:700;"><span class="veg-dot ${m.veg ? '' : 'nonveg'}"></span>${escapeHtml(m.name)}</div>
-              <div style="font-size:12px;color:var(--muted);" class="tabular">${escapeHtml(m.cat)} · ${fmtINR(m.price)}</div>
+              <div style="font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="veg-dot ${m.veg ? '' : 'nonveg'}"></span>${escapeHtml(m.name)}${marginPct !== null ? `<span class="badge ${marginCls}" style="font-size:9.5px;padding:1px 6px;">${marginPct}% margin</span>` : ''}</div>
+              <div style="font-size:12px;color:var(--muted);" class="tabular">${escapeHtml(m.cat)} · ${fmtINR(m.price)}${m.cost > 0 ? ` · Cost ${fmtINR(m.cost)}` : ''}</div>
             </div>
             <div style="display:flex;gap:5px;flex-shrink:0;">
               <button class="btn btn-sm" onclick="toggleMenuStock('${m.id}')" title="Toggle stock">${oos ? 'Sold' : 'In'}</button>
@@ -4751,11 +4810,12 @@
       }
       wrap.innerHTML = list.map(k => {
         const mins = Math.max(0, Math.floor((Date.now() - new Date(k.time).getTime()) / 60000));
-        const stBadge = k.status === 'ready' ? 'badge-green' : k.status === 'preparing' ? 'badge-blue' : 'badge-warn';
-        const stTxt = k.status === 'ready' ? 'Ready' : k.status === 'preparing' ? 'Preparing' : 'Pending';
-        const nextBtn = k.status === 'pending' ? 'Start Cooking →' : k.status === 'preparing' ? 'Mark Ready ✓' : 'Complete & Serve';
+        const onHold = !!k.onHold;
+        const stBadge = onHold ? 'badge-warn' : (k.status === 'ready' ? 'badge-green' : k.status === 'preparing' ? 'badge-blue' : 'badge-warn');
+        const stTxt = onHold ? 'ON HOLD' : (k.status === 'ready' ? 'Ready' : k.status === 'preparing' ? 'Preparing' : 'Pending');
+        const nextBtn = onHold ? 'FIRE NOW →' : (k.status === 'pending' ? 'Start Cooking →' : k.status === 'preparing' ? 'Mark Ready ✓' : 'Complete & Serve');
         return `
-          <div class="kds-card ${k.status}">
+          <div class="kds-card ${k.status}" style="${onHold ? 'border-color:rgba(245,158,11,0.55);' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <div>
                 <strong style="font-size:15px;">KOT #${k.kotNo} · ${escapeHtml(k.table)}</strong>
@@ -4766,10 +4826,21 @@
             <div style="border-top:1px dashed var(--glass-border);padding-top:6px;margin-bottom:10px;">
               ${k.items.map(it => `<div class="kds-item-line"><span>${it.qty} × ${escapeHtml(it.name)}</span>${it.note ? `<span style="font-size:11px;color:var(--accent);">${escapeHtml(it.note)}</span>` : ''}</div>`).join('')}
             </div>
-            <button class="btn btn-sm ${k.status === 'ready' ? 'btn-green' : ''} btn-block" onclick="advanceKOT('${k.id}')">${nextBtn}</button>
+            <div style="display:flex;gap:8px;">
+              ${k.status !== 'ready' ? `<button class="btn btn-sm" style="${onHold ? 'border-color:var(--accent-border);color:var(--accent);' : ''}" onclick="toggleHoldKOT('${k.id}')">${onHold ? 'Release' : 'Hold'}</button>` : ''}
+              <button class="btn btn-sm ${k.status === 'ready' || onHold ? 'btn-green' : ''}" style="flex:1;" onclick="${onHold ? `toggleHoldKOT('${k.id}')` : `advanceKOT('${k.id}')`}">${nextBtn}</button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+    function toggleHoldKOT(id) {
+      const k = (state.kots || []).find(x => x.id === id);
+      if (!k) return;
+      k.onHold = !k.onHold;
+      logAudit('KDS Course', `KOT #${k.kotNo} (${k.table}) → ${k.onHold ? 'HOLD' : 'FIRED'}`);
+      saveState(); tapHaptic(); renderKDS();
+      toast(k.onHold ? `KOT #${k.kotNo} placed ON HOLD` : `KOT #${k.kotNo} FIRED to kitchen!`);
     }
     function advanceKOT(id) {
       const k = (state.kots || []).find(x => x.id === id);
@@ -4996,6 +5067,133 @@
           </div>
         `;
       }).join('') : '<div class="muted-center">No stock items yet.</div>';
+      renderWasteLog();
+    }
+    function shareLowStockPO() {
+      const low = (state.inventory || []).filter(it => Number(it.qty) <= Number(it.min));
+      if (!low.length) { toast('All stock levels are healthy!'); return; }
+      const lines = [
+        `*${state.settings.name || 'Chilly Punjab'} — Purchase Order*`,
+        `Date: ${fmtDateShort(new Date().toISOString())}`,
+        '------------------',
+        ...low.map(it => {
+          const need = Math.max(1, Math.ceil((Number(it.min) * 2 - Number(it.qty)) * 10) / 10);
+          return `• ${it.name}: Need *${need} ${it.unit}* (Left: ${it.qty} ${it.unit})`;
+        }),
+        '------------------',
+        'Please confirm delivery time. Thanks!'
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(lines)}`, '_blank');
+    }
+    function logWasteItem() {
+      const item = (document.getElementById('waste-item')?.value || '').trim();
+      const qty = Math.max(0.1, Number(document.getElementById('waste-qty')?.value) || 1);
+      const loss = Math.max(0, Math.round(Number(document.getElementById('waste-loss')?.value) || 0));
+      const reason = document.getElementById('waste-reason')?.value || 'Burnt';
+      if (!item) { toast('Enter wasted item name'); return; }
+      if (!Array.isArray(state.wasteLog)) state.wasteLog = [];
+      state.wasteLog.unshift({ id: 'w' + Date.now(), item, qty, loss, reason, date: new Date().toISOString() });
+      const inv = (state.inventory || []).find(x => (x.name || '').toLowerCase().includes(item.toLowerCase()));
+      if (inv) inv.qty = Math.max(0, Math.round((Number(inv.qty) - qty) * 100) / 100);
+      document.getElementById('waste-item').value = '';
+      document.getElementById('waste-qty').value = '';
+      document.getElementById('waste-loss').value = '';
+      logAudit('Waste Logged', `${item} x${qty} (${reason}) · ₹${loss}`);
+      saveState(); renderInventory(); tapHaptic();
+      toast(`Logged waste: ${item}`);
+    }
+    function renderWasteLog() {
+      const list = state.wasteLog || [];
+      const todayLoss = list.filter(w => isSameDay(w.date, new Date())).reduce((s, w) => s + Number(w.loss || 0), 0);
+      const badge = document.getElementById('waste-total-badge');
+      if (badge) badge.textContent = `₹${todayLoss} today`;
+      const el = document.getElementById('waste-log-list');
+      if (!el) return;
+      el.innerHTML = list.length ? list.slice(0, 6).map(w => `
+        <div class="list-row" style="padding:7px 0;">
+          <div class="row-main">
+            <div style="font-weight:600;color:var(--text);">${escapeHtml(w.item)} ×${w.qty}</div>
+            <div style="font-size:11px;color:var(--muted);">${escapeHtml(w.reason)} · ${fmtTime(w.date)}</div>
+          </div>
+          <strong class="tabular" style="color:var(--danger-text);">−₹${w.loss}</strong>
+        </div>
+      `).join('') : '<div style="font-size:11.5px;color:var(--muted);padding-top:4px;">No wastage recorded yet.</div>';
+    }
+
+    /* ========= WAITLIST & QUEUE (SpotOn style) ========= */
+    function updateWaitBadge() {
+      const cnt = (state.waitlist || []).length;
+      const tb = document.getElementById('tables-wait-badge');
+      if (tb) { tb.textContent = String(cnt); tb.style.display = cnt > 0 ? 'inline-block' : 'none'; }
+      const wb = document.getElementById('wait-count-badge');
+      if (wb) wb.textContent = `${cnt} Waiting`;
+    }
+    function openWaitlist() { renderWaitlist(); openSheet('sheet-waitlist'); }
+    function addWaitlistGuest() {
+      const name = (document.getElementById('wait-name')?.value || '').trim();
+      const pax = Math.max(1, Number(document.getElementById('wait-pax')?.value) || 2);
+      const phone = (document.getElementById('wait-phone')?.value || '').trim();
+      const note = (document.getElementById('wait-note')?.value || '').trim();
+      if (!name) { toast('Enter guest name'); return; }
+      if (!Array.isArray(state.waitlist)) state.waitlist = [];
+      state.waitlist.push({ id: 'wl' + Date.now(), name, pax, phone, note, addedAt: Date.now() });
+      document.getElementById('wait-name').value = '';
+      document.getElementById('wait-phone').value = '';
+      document.getElementById('wait-note').value = '';
+      saveState(); renderWaitlist(); updateWaitBadge(); tapHaptic();
+      toast(`${name} (${pax} pax) added to waitlist`);
+    }
+    function whatsappWaitlistGuest(id) {
+      const g = (state.waitlist || []).find(x => x.id === id);
+      if (!g) return;
+      const msg = `Hi ${g.name}! Your table for ${g.pax} is ready at *${state.settings.name || 'Chilly Punjab'}*. Please come inside!`;
+      const p = (g.phone || '').replace(/\D/g, '');
+      const target = p.length === 10 ? '91' + p : p;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+    function seatWaitlistGuest(id) {
+      const g = (state.waitlist || []).find(x => x.id === id);
+      if (!g) return;
+      const freeT = state.tables.find(t => t.status === 'free' && !t.reservation);
+      state.waitlist = (state.waitlist || []).filter(x => x.id !== id);
+      saveState(); updateWaitBadge(); renderWaitlist();
+      if (freeT) {
+        freeT.customerName = g.name;
+        freeT.customerPhone = g.phone || '';
+        closeSheet('sheet-waitlist');
+        openOrderSheet(freeT.id);
+        toast(`Seated ${g.name} at ${freeT.name}`);
+      } else {
+        toast(`${g.name} removed (no free table yet)`);
+      }
+    }
+    function removeWaitlistGuest(id) {
+      state.waitlist = (state.waitlist || []).filter(x => x.id !== id);
+      saveState(); renderWaitlist(); updateWaitBadge();
+    }
+    function renderWaitlist() {
+      updateWaitBadge();
+      const list = state.waitlist || [];
+      const wrap = document.getElementById('waitlist-items');
+      if (!wrap) return;
+      wrap.innerHTML = list.length ? list.map(g => {
+        const mins = Math.max(0, Math.floor((Date.now() - Number(g.addedAt || Date.now())) / 60000));
+        return `
+          <div class="card" style="padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div>
+                <div style="font-weight:700;font-size:14.5px;">${escapeHtml(g.name)} <span class="badge badge-warn" style="font-size:10px;padding:1px 6px;">${g.pax} pax</span></div>
+                <div style="font-size:11.5px;color:var(--muted);">Waiting ${mins} min${g.note ? ' · ' + escapeHtml(g.note) : ''}${g.phone ? ' · ' + escapeHtml(g.phone) : ''}</div>
+              </div>
+              <button class="btn btn-sm btn-danger" style="padding:4px 8px;" onclick="removeWaitlistGuest('${g.id}')">×</button>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" style="flex:1;" onclick="whatsappWaitlistGuest('${g.id}')">WhatsApp Ready</button>
+              <button class="btn btn-sm btn-green" style="flex:1;" onclick="seatWaitlistGuest('${g.id}')">Seat Table</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="muted-center">No guests waiting right now.</div>';
     }
     function adjInventory(id, delta) {
       const it = (state.inventory || []).find(x => x.id === id);
@@ -6215,6 +6413,8 @@
           return { label: '🧭 Open Section', summary: `Jump to ${String(a.target || 'reports').toUpperCase()}` };
         case 'share_night_summary':
           return { label: '📲 Owner Night Summary', summary: `Open WhatsApp with today's executive summary` };
+        case 'bulk_price_update':
+          return { label: '🔒 Bulk Price Edit (PIN)', summary: `${Number(a.delta) >= 0 ? '+' : ''}${a.delta}${a.mode === 'pct' ? '%' : '₹'} for "${a.match || 'all'}" items` };
         default:
           return null;
       }
@@ -6324,6 +6524,22 @@
         } else if (a.type === 'share_night_summary') {
           closeSheet('sheet-ai');
           if (typeof shareClosingWhatsApp === 'function') shareClosingWhatsApp();
+        } else if (a.type === 'bulk_price_update') {
+          const match = String(a.match || '').toLowerCase().trim();
+          const delta = Number(a.delta) || 0;
+          const isPct = a.mode === 'pct';
+          let changed = 0;
+          state.menu.forEach(m => {
+            const hay = `${m.name} ${m.cat} ${m.veg ? 'veg' : 'non-veg nonveg'}`.toLowerCase();
+            if (!match || match === 'all' || hay.includes(match)) {
+              const nextP = isPct ? Math.round(m.price * (1 + delta / 100)) : Math.round(m.price + delta);
+              m.price = Math.max(1, nextP);
+              changed++;
+            }
+          });
+          if (!changed) { toast(`No items matched "${a.match}"`); return; }
+          logAudit('AI Bulk Price', `${changed} items (${match || 'all'}) ${delta >= 0 ? '+' : ''}${delta}${isPct ? '%' : '₹'}`);
+          toast(`Updated ${changed} menu items!`);
         }
         act.status = 'done';
         saveState();
@@ -6334,7 +6550,7 @@
         toast('Applied by CP AI!');
       };
 
-      if (a.type === 'set_item_price' && state.role !== 'Owner') {
+      if ((a.type === 'set_item_price' || a.type === 'bulk_price_update') && state.role !== 'Owner') {
         openPinSheet('Owner PIN required to update menu price', () => {
           state.role = 'Owner';
           exec();
@@ -6492,7 +6708,8 @@ Allowed action objects (leave [] for read-only questions):
 - {"type":"toggle_item_stock","name":"Tandoori Momos","available":false}
 - {"type":"set_item_price","name":"Chicken Shawarma","price":140}
 - {"type":"open_screen","target":"reports"} (allowed: home, tables, bills, reports, more, kds, inventory, crm, closing, online)
-- {"type":"share_night_summary"}`;
+- {"type":"share_night_summary"}
+- {"type":"bulk_price_update","match":"non-veg","delta":10,"mode":"flat"} (mode: flat or pct)`;
 
       let rawText = '';
       if (cfg.provider === 'gemini') {
@@ -6618,7 +6835,7 @@ Allowed action objects (leave [] for read-only questions):
       aiRecognition.start();
     }
 
-    function renderAll() { renderHome(); renderTables(); renderBills(); renderReports(); renderMore(); updateOnlineSyncIndicators(); updateAIStatusUI(); }
+    function renderAll() { renderHome(); renderTables(); renderBills(); renderReports(); renderMore(); updateOnlineSyncIndicators(); updateAIStatusUI(); updateWaitBadge(); }
     applyTheme();
     renderAll();
     startOnlinePolling();
