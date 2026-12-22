@@ -1295,28 +1295,111 @@
       -webkit-overflow-scrolling: touch;
       padding: 6px 2px 10px;
     }
+    .ai-pulse-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 0 0 8px;
+      flex-shrink: 0;
+    }
+    .ai-pulse-cell {
+      background: var(--glass-2);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 6px 6px;
+      text-align: center;
+    }
+    .ai-pulse-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .ai-pulse-lbl {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+    .ai-msg-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 89%;
+      animation: aiFadeUp 0.18s ease;
+    }
+    .ai-msg-wrap.user { align-self: flex-end; align-items: flex-end; }
+    .ai-msg-wrap.bot { align-self: flex-start; align-items: flex-start; }
+    @keyframes aiFadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .ai-msg {
-      max-width: 88%;
+      width: fit-content;
+      max-width: 100%;
       padding: 10px 13px;
       border-radius: 16px;
       font-size: 13px;
-      line-height: 1.48;
+      line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-word;
     }
     .ai-msg-user {
-      align-self: flex-end;
       background: var(--pill-bg);
       color: var(--pill-text);
       border-bottom-right-radius: 4px;
       font-weight: 600;
     }
     .ai-msg-bot {
-      align-self: flex-start;
       background: var(--glass-2);
       color: var(--text);
       border: 1px solid var(--glass-border);
       border-bottom-left-radius: 4px;
+    }
+    .ai-msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      padding: 0 4px;
+      font-size: 10px;
+      color: var(--subtle);
+    }
+    .ai-mini-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .ai-mini-btn:hover, .ai-mini-btn:active {
+      background: var(--glass-2);
+      color: var(--text);
+    }
+    .ai-typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+    .ai-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      opacity: 0.35;
+      animation: aiBounce 1.1s infinite ease-in-out;
+    }
+    .ai-typing span:nth-child(2) { animation-delay: 0.16s; }
+    .ai-typing span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes aiBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
     }
     .ai-action-card {
       margin-top: 8px;
@@ -1324,17 +1407,43 @@
       border-radius: 12px;
       background: var(--glass-strong);
       border: 1px solid var(--accent-border);
+      border-left: 3px solid var(--accent);
+      min-width: 220px;
     }
     .ai-action-title {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
+      letter-spacing: 0.02em;
       color: var(--accent);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .ai-action-detail {
       font-size: 12.5px;
       color: var(--text);
-      margin-bottom: 8px;
+      margin-bottom: 9px;
+      font-weight: 600;
+    }
+    .ai-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-head-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text);
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .ai-head-btn.active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     .ai-input-row {
       display: flex;
@@ -1353,7 +1462,9 @@
       font-size: 18px;
       display: grid; place-items: center;
       cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease;
     }
+    .ai-mic-btn:active { transform: scale(0.92); }
     .ai-mic-btn.listening {
       background: #dc2626;
       border-color: #ef4444;
@@ -1374,7 +1485,9 @@
       font-weight: 900;
       display: grid; place-items: center;
       cursor: pointer;
+      transition: transform 0.14s ease;
     }
+    .ai-send-btn:active { transform: scale(0.92); }
     .ai-status-pill {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 3px 9px; border-radius: 999px;
@@ -1382,9 +1495,19 @@
       background: var(--accent-soft); color: var(--accent);
       border: 1px solid var(--accent-border);
     }
+    .ai-status-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
     .ai-status-pill.offline {
       background: var(--glass-2); color: var(--muted);
       border-color: var(--glass-border);
+    }
+    .ai-status-pill.offline::before {
+      background: var(--subtle);
     }
     @media print {
       body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
@@ -2511,24 +2634,34 @@
       <div class="sheet-head">
         <button class="back-btn" onclick="closeSheet('sheet-ai')" aria-label="Back">‹</button>
         <div style="text-align:center;">
-          <h2 class="sheet-title" style="font-size:16px;">CP AI Assistant</h2>
+          <h2 class="sheet-title" style="font-size:16px;">CP AI Manager</h2>
           <div style="margin-top:2px;"><span id="ai-mode-badge" class="ai-status-pill offline">Free Mode</span></div>
         </div>
-        <button class="back-btn" onclick="openAISettings()" aria-label="AI Settings" title="AI API Key Settings" style="font-size:16px;">⚙</button>
+        <div class="ai-head-actions">
+          <button id="ai-speak-btn" class="ai-head-btn" onclick="toggleAISpeak()" aria-label="Auto-speak replies" title="Voice Reply On/Off">🔇</button>
+          <button class="ai-head-btn" onclick="openAISettings()" aria-label="AI Settings" title="AI API Key Settings">⚙</button>
+        </div>
+      </div>
+      <div id="ai-pulse-bar" class="ai-pulse-bar">
+        <div class="ai-pulse-cell"><div class="ai-pulse-val" id="ai-p-sale">₹0</div><div class="ai-pulse-lbl">Sale</div></div>
+        <div class="ai-pulse-cell"><div class="ai-pulse-val" id="ai-p-bills">0</div><div class="ai-pulse-lbl">Bills</div></div>
+        <div class="ai-pulse-cell"><div class="ai-pulse-val" id="ai-p-low">0</div><div class="ai-pulse-lbl">Low Stock</div></div>
+        <div class="ai-pulse-cell"><div class="ai-pulse-val" id="ai-p-run">0</div><div class="ai-pulse-lbl">Running</div></div>
       </div>
       <div class="chip-row" style="padding:2px 0 8px;">
-        <button class="chip" onclick="sendAIPrompt('Aaj ki sale kitni hui?')">Today's sale?</button>
-        <button class="chip" onclick="sendAIPrompt('Low stock check karo')">Low stock?</button>
-        <button class="chip" onclick="sendAIPrompt('5 kg paneer add karo')">+5kg paneer</button>
-        <button class="chip" onclick="sendAIPrompt('500 gas ka kharcha likho')">₹500 gas exp</button>
-        <button class="chip" onclick="sendAIPrompt('Top selling dish kaunsi hai?')">Top dish?</button>
-        <button class="chip" onclick="sendAIPrompt('Udhaar balance batao')">Udhaar?</button>
+        <button class="chip" onclick="sendAIPrompt('Aaj ki sale aur profit batao')">📊 Sale</button>
+        <button class="chip" onclick="sendAIPrompt('Low stock check karo')">⚠ Low stock</button>
+        <button class="chip" onclick="sendAIPrompt('Aaj ke liye smart rush tip aur combo suggestion do')">💡 AI Tip</button>
+        <button class="chip" onclick="sendAIPrompt('5 kg paneer add karo')">📦 +5kg paneer</button>
+        <button class="chip" onclick="sendAIPrompt('500 gas ka kharcha likho')">💸 ₹500 gas</button>
+        <button class="chip" onclick="sendAIPrompt('Night closing summary WhatsApp pe share karo')">📲 Night report</button>
+        <button class="chip" onclick="sendAIPrompt('Udhaar balance batao')">📒 Udhaar</button>
         <button class="chip" onclick="clearAIChat()">Clear</button>
       </div>
       <div id="ai-chat-log" class="ai-chat-log"></div>
       <div class="ai-input-row">
         <button id="ai-mic-btn" class="ai-mic-btn" onclick="toggleAIVoice()" aria-label="Voice input" title="Speak command (Hinglish/English)">🎤</button>
-        <input id="ai-input" class="input" type="text" placeholder="Bol kar ya likh kar bolo... (e.g. 5 kg paneer add)" style="flex:1;margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();sendAIChat();}" />
+        <input id="ai-input" class="input" type="text" placeholder="Ask CP AI anything..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();sendAIChat();}" />
         <button class="ai-send-btn" onclick="sendAIChat()" aria-label="Send">↑</button>
       </div>
     </div>
@@ -5810,15 +5943,87 @@
       toast('AI key cleared — Free Mode active');
     }
 
+    function aiTimeNow() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function updateAIPulseBar() {
+      const todayBills = state.bills.filter(b => isSameDay(b.date, new Date()) && b.status !== 'cancelled');
+      const totalSale = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const lowCount = (state.inventory || []).filter(i => Number(i.qty) <= Number(i.min || 2)).length;
+      const runCount = (state.tables || []).filter(t => t.status !== 'free').length;
+      const sEl = document.getElementById('ai-p-sale');
+      const bEl = document.getElementById('ai-p-bills');
+      const lEl = document.getElementById('ai-p-low');
+      const rEl = document.getElementById('ai-p-run');
+      if (sEl) sEl.textContent = '₹' + Math.round(totalSale);
+      if (bEl) bEl.textContent = String(todayBills.length);
+      if (lEl) { lEl.textContent = String(lowCount); lEl.style.color = lowCount > 0 ? 'var(--danger-text)' : 'var(--text)'; }
+      if (rEl) { rEl.textContent = String(runCount); rEl.style.color = runCount > 0 ? 'var(--accent)' : 'var(--text)'; }
+    }
+
+    function toggleAISpeak() {
+      state.aiAutoSpeak = !state.aiAutoSpeak;
+      saveState();
+      const btn = document.getElementById('ai-speak-btn');
+      if (btn) {
+        btn.textContent = state.aiAutoSpeak ? '🔊' : '🔇';
+        btn.classList.toggle('active', !!state.aiAutoSpeak);
+      }
+      if (!state.aiAutoSpeak && window.speechSynthesis) window.speechSynthesis.cancel();
+      tapHaptic();
+      toast(state.aiAutoSpeak ? 'Voice replies ON' : 'Voice replies OFF');
+    }
+
+    function speakAIText(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = String(text).replace(/[•⚠📊💡📦💸📲📒🏆✓✗]/g, '').replace(/\s+/g, ' ').trim();
+        const u = new SpeechSynthesisUtterance(clean.slice(0, 320));
+        u.lang = 'en-IN';
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function copyAIMessage(idx) {
+      const m = aiMessages[idx];
+      if (!m || !m.text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(m.text).then(() => toast('Copied!')).catch(() => toast('Copy failed'));
+      } else {
+        toast('Copied!');
+      }
+    }
+
+    function persistAIHistory() {
+      state.aiHistory = aiMessages.filter(m => !m.typing).slice(-30).map(m => ({ role: m.role, text: m.text, time: m.time || '' }));
+      saveState();
+    }
+
     function openCPAI() {
       updateAIStatusUI();
+      updateAIPulseBar();
+      const sBtn = document.getElementById('ai-speak-btn');
+      if (sBtn) {
+        sBtn.textContent = state.aiAutoSpeak ? '🔊' : '🔇';
+        sBtn.classList.toggle('active', !!state.aiAutoSpeak);
+      }
+      if (!aiMessages.length && Array.isArray(state.aiHistory) && state.aiHistory.length) {
+        aiMessages = state.aiHistory.map(m => ({ role: m.role, text: m.text, time: m.time || '' }));
+      }
       if (!aiMessages.length) {
         const smart = isAIConfigured();
+        const snap = buildAIPosSnapshot();
+        const insight = snap.todaySale > 0
+          ? `Aaj ₹${snap.todaySale} sale (${snap.billCount} bills) · Top dish: ${snap.topDish}${snap.lowStock.length ? ` · ⚠ ${snap.lowStock.length} low stock!` : ''}`
+          : `Fresh day ₹0 ready! Rush se pehle stock, expense ya online orders pucho.`;
         aiMessages.push({
           role: 'bot',
-          text: smart
-            ? `Namaste! Main CP AI hoon (Smart AI mode active). Bol kar ya likh kar kuch bhi pucho ya update karo:\n• "5 kg paneer aur 20 rumali roti add karo"\n• "Aaj 650 gas ka kharcha likho"\n• "Aaj ki sale, profit aur top dish batao"\n• "Table 2 pe 2 Paneer Tikka Roll add karo"`
-            : `Namaste! Main CP AI hoon (Free Offline Mode). Abhi bhi ye commands turant chalte hain:\n• "5 kg paneer add karo"\n• "20 rumali roti use ho gayi"\n• "500 gas ka kharcha likho"\n• "Aaj ki sale?" / "Low stock?" / "Top dish?"\n• "Rahul ka 300 udhaar likho"\n\nNatural Smart AI ke liye upar ⚙ dabakar apni API key add karein.`
+          time: aiTimeNow(),
+          text: `${smart ? 'Namaste! CP AI Manager online hai (Gemini).' : 'Namaste! CP AI Manager (Free Offline Mode).'}\n${insight}`
         });
       }
       renderAIChat();
@@ -5830,24 +6035,30 @@
     function clearAIChat() {
       aiMessages = [];
       aiPendingActions = {};
+      state.aiHistory = [];
+      saveState();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       openCPAI();
     }
 
     function renderAIChat() {
       const log = document.getElementById('ai-chat-log');
       if (!log) return;
-      log.innerHTML = aiMessages.map(m => {
+      log.innerHTML = aiMessages.map((m, idx) => {
+        if (m.typing) {
+          return `<div class="ai-msg-wrap bot"><div class="ai-msg ai-msg-bot"><div class="ai-typing"><span></span><span></span><span></span></div></div></div>`;
+        }
         if (m.role === 'user') {
-          return `<div class="ai-msg ai-msg-user">${escapeHtml(m.text)}</div>`;
+          return `<div class="ai-msg-wrap user"><div class="ai-msg ai-msg-user">${escapeHtml(m.text)}</div><div class="ai-msg-meta">${escapeHtml(m.time || '')}</div></div>`;
         }
         const actionsHtml = (m.actions || []).map(aid => {
           const act = aiPendingActions[aid];
           if (!act) return '';
           if (act.status === 'done') {
-            return `<div class="ai-action-card" style="opacity:0.75;"><div class="ai-action-title">✓ Done</div><div class="ai-action-detail">${escapeHtml(act.summary)}</div></div>`;
+            return `<div class="ai-action-card" style="opacity:0.75;"><div class="ai-action-title">✓ Applied</div><div class="ai-action-detail">${escapeHtml(act.summary)}</div></div>`;
           }
           if (act.status === 'cancelled') {
-            return `<div class="ai-action-card" style="opacity:0.55;"><div class="ai-action-title" style="color:var(--muted);">Cancelled</div><div class="ai-action-detail">${escapeHtml(act.summary)}</div></div>`;
+            return `<div class="ai-action-card" style="opacity:0.55;border-left-color:var(--subtle);"><div class="ai-action-title" style="color:var(--muted);">Cancelled</div><div class="ai-action-detail">${escapeHtml(act.summary)}</div></div>`;
           }
           return `<div class="ai-action-card">
             <div class="ai-action-title">${escapeHtml(act.label)}</div>
@@ -5858,7 +6069,7 @@
             </div>
           </div>`;
         }).join('');
-        return `<div class="ai-msg ai-msg-bot">${escapeHtml(m.text)}${actionsHtml}</div>`;
+        return `<div class="ai-msg-wrap bot"><div class="ai-msg ai-msg-bot">${escapeHtml(m.text)}${actionsHtml}</div><div class="ai-msg-meta"><span>${escapeHtml(m.time || '')}</span><button class="ai-mini-btn" onclick="copyAIMessage(${idx})">Copy</button><button class="ai-mini-btn" onclick="speakAIText(aiMessages[${idx}]?.text)">🔊 Read</button></div></div>`;
       }).join('');
       log.scrollTop = log.scrollHeight;
     }
@@ -5890,6 +6101,10 @@
           return { label: '📋 Menu Stock', summary: `Mark "${a.name}" as ${a.available ? 'IN STOCK' : 'OUT OF STOCK'}` };
         case 'set_item_price':
           return { label: '🔒 Update Price (PIN)', summary: `Set "${a.name}" price to ₹${Number(a.price) || 0}` };
+        case 'open_screen':
+          return { label: '🧭 Open Section', summary: `Jump to ${String(a.target || 'reports').toUpperCase()}` };
+        case 'share_night_summary':
+          return { label: '📲 Owner Night Summary', summary: `Open WhatsApp with today's executive summary` };
         default:
           return null;
       }
@@ -5986,10 +6201,24 @@
           if (!dish) { toast(`Dish "${a.name}" not found`); return; }
           dish.price = Math.max(1, Number(a.price) || dish.price);
           logAudit('AI Price Edit', `${dish.name} → ₹${dish.price}`);
+        } else if (a.type === 'open_screen') {
+          const t = String(a.target || 'reports').toLowerCase();
+          closeSheet('sheet-ai');
+          if (['home', 'tables', 'bills', 'reports', 'more'].includes(t)) switchTab(t);
+          else if (t === 'kds') openKDS();
+          else if (t === 'inventory') openInventory();
+          else if (t === 'crm') openCRM();
+          else if (t === 'closing') openDayClosing();
+          else if (t === 'online') openOnlineOrders();
+          else switchTab('reports');
+        } else if (a.type === 'share_night_summary') {
+          closeSheet('sheet-ai');
+          if (typeof shareClosingWhatsApp === 'function') shareClosingWhatsApp();
         }
         act.status = 'done';
         saveState();
         renderAll();
+        updateAIPulseBar();
         renderAIChat();
         tapHaptic();
         toast('Applied by CP AI!');
@@ -6151,7 +6380,9 @@ Allowed action objects (leave [] for read-only questions):
 - {"type":"pay_udhaar","customerName":"Rahul","amount":500}
 - {"type":"add_to_table","table":2,"items":[{"name":"Paneer Tikka Roll","qty":2}]}
 - {"type":"toggle_item_stock","name":"Tandoori Momos","available":false}
-- {"type":"set_item_price","name":"Chicken Shawarma","price":140}`;
+- {"type":"set_item_price","name":"Chicken Shawarma","price":140}
+- {"type":"open_screen","target":"reports"} (allowed: home, tables, bills, reports, more, kds, inventory, crm, closing, online)
+- {"type":"share_night_summary"}`;
 
       let rawText = '';
       if (cfg.provider === 'gemini') {
@@ -6212,8 +6443,8 @@ Allowed action objects (leave [] for read-only questions):
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
-      aiMessages.push({ role: 'user', text });
-      const thinkingIdx = aiMessages.push({ role: 'bot', text: 'Soch raha hoon...' }) - 1;
+      aiMessages.push({ role: 'user', text, time: aiTimeNow() });
+      const thinkingIdx = aiMessages.push({ role: 'bot', typing: true, text: '' }) - 1;
       renderAIChat();
 
       let result;
@@ -6229,8 +6460,12 @@ Allowed action objects (leave [] for read-only questions):
       }
 
       const actionIds = (result.actions || []).map(registerAIAction).filter(Boolean);
-      aiMessages[thinkingIdx] = { role: 'bot', text: result.reply || 'Done!', actions: actionIds };
+      const finalText = result.reply || 'Done!';
+      aiMessages[thinkingIdx] = { role: 'bot', text: finalText, time: aiTimeNow(), actions: actionIds };
+      persistAIHistory();
+      updateAIPulseBar();
       renderAIChat();
+      if (state.aiAutoSpeak) speakAIText(finalText);
     }
 
     function toggleAIVoice() {
