@@ -1123,12 +1123,30 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
 
+    .upsell-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--glass-2);
+      border: 1px dashed var(--glass-border);
+    }
+    .upsell-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 7px;
+    }
     @media print {
-      body { background: #fff !important; padding: 0 !important; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
       .app-shell, .bottom-nav-wrap, .orb-layer, .sheet-head, .sheet-grab, .no-print, .online-alert-banner, .splash-screen { display: none !important; }
-      .sheet-overlay.open { position: static; background: #fff; display: block; backdrop-filter: none; }
-      .sheet { max-width: 100%; border: none; max-height: none; padding: 0; background: #fff; box-shadow: none; }
-      .receipt-paper, .menu-qr-card { box-shadow: none; border: none; }
+      .sheet-overlay.open { position: static; background: #fff; display: block; backdrop-filter: none; padding: 0 !important; }
+      .sheet { max-width: 100%; border: none; max-height: none; padding: 0 !important; background: #fff; box-shadow: none; margin: 0 auto !important; }
+      .receipt-paper, .menu-qr-card { box-shadow: none; border: none; margin: 0 auto !important; }
+      body.print-58mm .receipt-paper { width: 54mm !important; max-width: 54mm !important; padding: 2mm !important; font-size: 9.5px !important; }
+      body.print-58mm .rcpt-total { font-size: 13px !important; }
+      body.print-80mm .receipt-paper { width: 74mm !important; max-width: 74mm !important; padding: 3mm !important; font-size: 11px !important; }
     }
   </style>
 </head>
@@ -1349,6 +1367,22 @@
       </div>
 
       <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h3 class="card-title">Shift & Staff Performance</h3>
+          <span id="rep-dine-online-badge" class="badge badge-green tabular">0% online</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;" class="tabular">
+          <span>Morning (&lt;5pm): <strong id="rep-shift-morn" style="color:var(--text);">₹0</strong></span>
+          <span>Evening (5pm+): <strong id="rep-shift-eve" style="color:var(--text);">₹0</strong></span>
+        </div>
+        <div class="split-track" style="margin-bottom:10px;">
+          <div id="rep-morn-bar" class="split-cash" style="width:50%"></div>
+          <div id="rep-eve-bar" class="split-online" style="width:50%"></div>
+        </div>
+        <div id="rep-staff-board"></div>
+      </div>
+
+      <div class="card">
         <div class="card-head">
           <h3 class="card-title">GST summary</h3>
           <span id="rep-gst-period" class="micro-label">last 7 days</span>
@@ -1485,6 +1519,7 @@
           </div>
         </div>
         <div class="field"><label for="set-goal">Daily Sales Goal (₹)</label><input id="set-goal" class="input tabular" type="number" inputmode="numeric" placeholder="15000" /></div>
+        <div class="field"><label for="set-review-url">Google Review Link (QR on Bill)</label><input id="set-review-url" class="input" type="url" placeholder="https://g.page/r/.../review" /></div>
         <div class="field"><label for="set-pin">Owner 4-Digit PIN (default: 1234)</label><input id="set-pin" class="input tabular" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>
         <button class="btn btn-primary btn-block" onclick="saveSettings()">Save restaurant details</button>
       </div>
@@ -1574,6 +1609,10 @@
           <span id="order-item-count" class="badge badge-green tabular">0 items</span>
         </div>
         <div id="order-cart-list"></div>
+        <div id="order-upsell-box" class="upsell-box" style="display:none;">
+          <div class="upsell-title">✨ Add with this?</div>
+          <div id="order-upsell-list" class="chip-row" style="padding:0;flex-wrap:wrap;gap:6px;"></div>
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
           <input id="order-cust-name" class="input" type="text" placeholder="Customer name" oninput="saveOrderCustomer()" />
           <input id="order-cust-phone" class="input tabular" type="tel" inputmode="numeric" placeholder="Phone (CRM / WA)" oninput="saveOrderCustomer()" />
@@ -1765,10 +1804,16 @@
       </div>
       <div id="rcpt-paper-wrap"></div>
       <div id="rcpt-cancel-info" class="card" style="display:none;margin-top:12px;"></div>
-      <div class="btn-grid no-print" style="margin-top:12px;">
+      <div class="chip-row no-print" style="margin-top:12px;justify-content:center;gap:6px;" id="print-width-chips">
+        <button class="chip active" data-pw="std" onclick="setPrintWidth('std')">Standard</button>
+        <button class="chip" data-pw="58mm" onclick="setPrintWidth('58mm')">58mm BT</button>
+        <button class="chip" data-pw="80mm" onclick="setPrintWidth('80mm')">80mm BT</button>
+      </div>
+      <div class="btn-grid no-print" style="margin-top:8px;">
         <button class="btn" onclick="window.print()">Print Receipt</button>
         <button class="btn btn-green" onclick="shareCurrentReceipt()">WhatsApp Bill</button>
       </div>
+      <button class="btn btn-block no-print" style="margin-bottom:8px;" onclick="downloadReceiptPNG()">↓ Save Bill Image (PNG)</button>
       <button class="btn btn-block no-print" style="margin-bottom:10px;" onclick="repeatBillOrder()">↻ Repeat this order</button>
       <button id="btn-cancel-bill" class="btn btn-danger btn-block no-print" onclick="openCancelBillSheet()">Cancel this bill</button>
     </div>
@@ -2015,6 +2060,13 @@
         <button class="back-btn" onclick="closeSheet('sheet-inventory')" aria-label="Back">‹</button>
         <h2 class="sheet-title">Inventory & Stock</h2>
         <span id="inv-low-badge" class="badge badge-warn">0 Low</span>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;">
+        <div>
+          <div style="font-weight:700;font-size:13.5px;">Auto-Deduct on Bill</div>
+          <div style="font-size:11.5px;color:var(--muted);">Auto-cut Chicken, Paneer, Roti, Momos & Mayo</div>
+        </div>
+        <button class="chip active" id="btn-autodeduct-toggle" onclick="toggleAutoDeductStock()">On</button>
       </div>
       <div class="card">
         <h3 class="card-title" style="margin-bottom:10px;">Add raw material</h3>
@@ -2566,6 +2618,8 @@
         soundOn: true,
         blindClose: false,
         privacyMode: false,
+        autoDeductStock: true,
+        printWidth: 'std',
         ownerPin: '1234',
         settings: {
           name: 'Chilly Punjab',
@@ -2576,7 +2630,8 @@
           footer: 'Ph: 0121-2665999 / 0121-4330533 · Sat Sri Akal!',
           gstRate: 5,
           tableCount: 8,
-          dailyGoal: 15000
+          dailyGoal: 15000,
+          reviewUrl: ''
         },
         categories, menu, tables,
         takeawayCart: { items: [], discount: 0, packing: 0, orderType: 'Takeaway', coupon: '', b2bGstin: '', customerName: '', customerPhone: '' },
@@ -2627,6 +2682,9 @@
           if (!parsed.settings.tableCount) parsed.settings.tableCount = parsed.tables?.length || 8;
           if (!parsed.settings.dailyGoal) parsed.settings.dailyGoal = 15000;
           if (parsed.privacyMode === undefined) parsed.privacyMode = false;
+          if (parsed.autoDeductStock === undefined) parsed.autoDeductStock = true;
+          if (!parsed.printWidth) parsed.printWidth = 'std';
+          if (parsed.settings.reviewUrl === undefined) parsed.settings.reviewUrl = '';
           if (!parsed.nextKotNum) parsed.nextKotNum = 1;
           if (!parsed.nextBillNum) parsed.nextBillNum = 1;
           if (parsed.menu) parsed.menu.forEach(m => { if (m.avail === undefined) m.avail = true; });
@@ -3120,6 +3178,42 @@
       document.getElementById('rep-exp-total').textContent = fmtINR(expTot);
       document.getElementById('rep-profit').textContent = fmtINR(Math.round(taxable - expTot));
       document.getElementById('rep-profit-sub').textContent = `Net sales ex-GST ${fmtINR(taxable)} − expenses ${fmtINR(expTot)}`;
+
+      // Shift Split (Morning < 17:00 vs Evening >= 17:00) & Staff Leaderboard
+      let mornSales = 0, eveSales = 0, onlineOrderSales = 0;
+      const staffMap = {};
+      bills.forEach(b => {
+        const h = new Date(b.date).getHours();
+        if (h < 17) mornSales += b.total; else eveSales += b.total;
+        if (b.orderType && b.orderType !== 'Dine-in') onlineOrderSales += b.total;
+        const stName = b.staff || 'Owner';
+        if (!staffMap[stName]) staffMap[stName] = { name: stName, count: 0, rev: 0 };
+        staffMap[stName].count += 1; staffMap[stName].rev += b.total;
+      });
+      const shiftTot = mornSales + eveSales;
+      const smEl = document.getElementById('rep-shift-morn');
+      const seEl = document.getElementById('rep-shift-eve');
+      if (smEl) smEl.textContent = fmtINR(mornSales);
+      if (seEl) seEl.textContent = fmtINR(eveSales);
+      const mbEl = document.getElementById('rep-morn-bar');
+      const ebEl = document.getElementById('rep-eve-bar');
+      if (mbEl && ebEl) {
+        const mPct = shiftTot > 0 ? Math.round((mornSales / shiftTot) * 100) : 50;
+        mbEl.style.width = `${mPct}%`;
+        ebEl.style.width = `${100 - mPct}%`;
+      }
+      const doEl = document.getElementById('rep-dine-online-badge');
+      if (doEl) doEl.textContent = `${salesTotal > 0 ? Math.round((onlineOrderSales / salesTotal) * 100) : 0}% non-dine`;
+      const sbWrap = document.getElementById('rep-staff-board');
+      if (sbWrap) {
+        const sArr = Object.values(staffMap).sort((a, b) => b.rev - a.rev);
+        sbWrap.innerHTML = sArr.length ? sArr.map(s => `
+          <div class="list-row" style="padding:7px 0;">
+            <div class="row-main"><strong style="font-size:13.5px;">${escapeHtml(s.name)}</strong><div style="font-size:11.5px;color:var(--muted);">${s.count} bill${s.count > 1 ? 's' : ''}</div></div>
+            <strong class="tabular" style="color:var(--accent);">${fmtINR(s.rev)}</strong>
+          </div>
+        `).join('') : '<div style="font-size:12.5px;color:var(--muted);">No staff sales yet in this period.</div>';
+      }
     }
 
     function addExpense() {
@@ -3164,6 +3258,12 @@
       const totalDue = crm.reduce((a, c) => a + (Number(c.due) || 0), 0);
       const mc = document.getElementById('more-crm-count');
       if (mc) mc.textContent = `${crm.length} customers · ${fmtINR(totalDue)} Udhaar due`;
+      const _adBtn = document.getElementById('btn-autodeduct-toggle');
+      if (_adBtn) {
+        const on = state.autoDeductStock !== false;
+        _adBtn.textContent = on ? 'On' : 'Off';
+        _adBtn.classList.toggle('active', on);
+      }
       const inv = state.inventory || [];
       const lowN = inv.filter(it => Number(it.qty) <= Number(it.min)).length;
       const mi = document.getElementById('more-inv-count');
@@ -3178,6 +3278,7 @@
       document.getElementById('set-gst').value = String(gstRate());
       document.getElementById('set-tables').value = String(state.tables.length);
       const sgEl = document.getElementById('set-goal'); if (sgEl) sgEl.value = String(state.settings.dailyGoal || 15000);
+      const srEl = document.getElementById('set-review-url'); if (srEl) srEl.value = state.settings.reviewUrl || '';
       document.getElementById('set-pin').value = '';
       const sb = document.getElementById('btn-sound-toggle');
       sb.textContent = state.soundOn === false ? 'Off' : 'On';
@@ -3209,6 +3310,8 @@
       state.settings.gstRate = Number(document.getElementById('set-gst').value);
       const _dg = Number(document.getElementById('set-goal')?.value);
       if (_dg > 0) state.settings.dailyGoal = Math.round(_dg);
+      const _ru = document.getElementById('set-review-url');
+      if (_ru) state.settings.reviewUrl = _ru.value.trim();
       const newCount = Number(document.getElementById('set-tables').value);
       if (newCount > state.tables.length) {
         for (let i = state.tables.length + 1; i <= newCount; i++) {
@@ -3425,6 +3528,7 @@
         fob.style.display = 'none';
       }
 
+      renderOrderUpsells(obj);
       document.getElementById('order-cart-list').innerHTML = obj.items.length ? obj.items.map(i => `
         <div style="padding:7px 0;border-bottom:1px solid var(--glass-border);">
           <div class="rcpt-sum-row" style="margin:0;align-items:center;">
@@ -3662,6 +3766,7 @@
       };
       state.bills.unshift(bill);
       upsertCustomerFromBill(cName, cPhone, total, paymentMethod === 'Udhaar');
+      autoDeductInventory(bill.items);
 
       if (sub > 0 && disc / sub >= 0.1) {
         state.alerts.unshift({
@@ -3732,7 +3837,7 @@
           <hr class="rcpt-hr" />
           <div class="rcpt-total tabular"><span>TOTAL:</span><span>Rs ${b.total}</span></div>
           <div class="rcpt-sum-row"><span>${isUdhaar ? 'Status' : 'Paid by'}</span><span>${escapeHtml(payText)}</span></div>
-          ${makeBarcodeSVG(b.number)}
+          ${makeBarcodeSVG(b.number)}${(state.settings.reviewUrl || '').trim() ? `<div style="text-align:center;margin:10px 0 4px;"><div style="font-size:10px;font-weight:700;margin-bottom:4px;">RATE US ON GOOGLE ★</div><div style="display:inline-block;width:82px;height:82px;">${generateQRSvg(state.settings.reviewUrl.trim())}</div></div>` : ''}
           <div class="rcpt-thanks">Thank you!</div>
           <div class="rcpt-foot"><span>${escapeHtml(state.settings.upi)}</span><span>${escapeHtml(state.settings.name.toUpperCase().replace(/\s+/g, ''))}</span></div>
         </div>
@@ -3749,12 +3854,15 @@
         cancelBtn.style.display = 'inline-flex';
         cancelBtn.textContent = state.role === 'Owner' ? 'Cancel this bill' : 'Cancel bill (Owner PIN)';
       }
+      applyPrintWidthUI();
       openSheet('sheet-receipt');
     }
 
     function shareCurrentReceipt() {
       const b = state.bills.find(x => x.id === currentReceiptBillId);
       if (!b) return;
+      const _crmMatch = (b.customerPhone || '').replace(/\D/g, '');
+      const _crmCust = _crmMatch.length >= 6 ? (state.customers || []).find(c => (c.phone || '').includes(_crmMatch)) : null;
       const lines = [
         `*${state.settings.name}*`,
         `Bill #${b.number} (${b.tableName}${b.orderType && b.orderType !== 'Dine-in' ? ' · ' + b.orderType : ''}) · ${fmtDateShort(b.date)}`,
@@ -3766,6 +3874,8 @@
         b.packing ? `Packing/Tip: +Rs ${b.packing}` : null,
         `Total: *Rs ${b.total}* (${b.status === 'cancelled' ? 'CANCELLED' : (b.payMethod === 'Udhaar' ? 'UDHAAR DUE' : 'Paid by ' + b.payMethod)})`,
         `UPI: ${state.settings.upi}`,
+        _crmCust && _crmCust.points > 0 ? `Loyalty Balance: *${_crmCust.points} pts* (1 pt = ₹1 off!)` : null,
+        (state.settings.reviewUrl || '').trim() ? `Rate us: ${state.settings.reviewUrl.trim()}` : null,
         state.settings.footer
       ].filter(Boolean).join('\n');
       const phone = (b.customerPhone || '').replace(/\D/g, '');
@@ -3893,12 +4003,39 @@
       saveState(); toast('Day closing saved & revealed'); renderDayClosing(); renderHome();
     }
     function shareClosingWhatsApp() {
-      const opening = Number(document.getElementById('close-opening').value) || 0;
+      const opening = Number(document.getElementById('close-opening')?.value) || 0;
       const tb = state.bills.filter(b => b.status === 'paid' && dateKey(b.date) === todayKey());
+      const cancelledN = state.bills.filter(b => b.status === 'cancelled' && dateKey(b.date) === todayKey()).length;
       const cashSales = tb.reduce((a, b) => a + billCashAmount(b), 0);
       const onlineSales = tb.reduce((a, b) => a + billOnlineAmount(b), 0);
+      const udhaarSales = tb.filter(b => b.payMethod === 'Udhaar').reduce((a, b) => a + b.total, 0);
+      const totalSales = tb.reduce((a, b) => a + b.total, 0);
+      const taxable = tb.reduce((a, b) => a + b.taxable, 0);
       const cashExp = state.expenses.filter(e => dateKey(e.date) === todayKey()).reduce((a, e) => a + e.amount, 0);
-      const txt = `*${state.settings.name} — Day Closing (${fmtDateShort(new Date().toISOString())})*\nTotal Sales: ${fmtINR(cashSales + onlineSales)} (${tb.length} bills)\nCash: ${fmtINR(cashSales)} | Online: ${fmtINR(onlineSales)}\nExpenses: ${fmtINR(cashExp)}\nExpected Cash in Drawer: ${fmtINR(opening + cashSales - cashExp)}`;
+      const netProfit = Math.round(taxable - cashExp);
+      const dMap = {}; const hMap = {};
+      tb.forEach(b => {
+        b.items.forEach(i => { dMap[i.name] = (dMap[i.name] || 0) + i.qty; });
+        const hr = new Date(b.date).getHours();
+        hMap[hr] = (hMap[hr] || 0) + b.total;
+      });
+      const topDish = Object.entries(dMap).sort((a, b) => b[1] - a[1])[0];
+      const peakHr = Object.entries(hMap).sort((a, b) => b[1] - a[1])[0];
+      const peakStr = peakHr ? (Number(peakHr[0]) % 12 || 12) + (Number(peakHr[0]) >= 12 ? 'pm' : 'am') : '—';
+      const lowList = (state.inventory || []).filter(i => Number(i.qty) <= Number(i.min)).map(i => i.name);
+      const txt = [
+        `*${state.settings.name} — Night Summary (${fmtDateShort(new Date().toISOString())})*`,
+        '━━━━━━━━━━━━━━━━',
+        `Total Sales: *${fmtINR(totalSales)}* (${tb.length} bills)`,
+        `Cash: ${fmtINR(cashSales)} | Online: ${fmtINR(onlineSales)}${udhaarSales > 0 ? ' | Udhaar: ' + fmtINR(udhaarSales) : ''}`,
+        `Expenses: ${fmtINR(cashExp)}`,
+        `Net Profit: *${fmtINR(netProfit)}*`,
+        `Expected Drawer: *${fmtINR(opening + cashSales - cashExp)}*`,
+        topDish ? `Top Dish: ${topDish[0]} (${topDish[1]} sold)` : null,
+        peakHr ? `Peak Hour: ${peakStr}` : null,
+        cancelledN > 0 ? `Cancelled Bills: ${cancelledN}` : null,
+        lowList.length ? `Low Stock: ${lowList.join(', ')}` : null
+      ].filter(Boolean).join('\n');
       window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
     }
     function shareWhatsAppSummary() { shareClosingWhatsApp(); }
@@ -4746,6 +4883,7 @@
       };
       state.bills.unshift(bill);
       upsertCustomerFromBill(o.customer_name, o.customer_phone, net, false);
+      autoDeductInventory(bill.items);
       o.status = 'completed'; o.billed = true; o.billId = bill.id;
       const k = (state.kots || []).find(x => x.onlineOrderId === id);
       if (k) k.status = 'served';
@@ -4978,6 +5116,157 @@
       setTimeout(() => document.getElementById('splash-screen')?.classList.add('hide'), 900);
       setInterval(() => { if (currentTab === 'tables') renderTables(); }, 60000);
     })();
+
+
+    /* ========= SMART UPSELL, AUTO-STOCK, THERMAL PRINT WIDTH & RECEIPT PNG EXPORT ========= */
+    function renderOrderUpsells(obj) {
+      const box = document.getElementById('order-upsell-box');
+      const wrap = document.getElementById('order-upsell-list');
+      if (!box || !wrap || !obj || !obj.items.length) {
+        if (box) box.style.display = 'none';
+        return;
+      }
+      const inCartIds = new Set(obj.items.map(i => i.id));
+      const addons = state.menu.filter(m =>
+        m.avail !== false &&
+        !inCartIds.has(m.id) &&
+        (/add-on|mayonnaise|dressing/i.test(m.cat) || /mayonnaise|egg \(add-on\)/i.test(m.name))
+      ).slice(0, 4);
+      if (!addons.length) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      wrap.innerHTML = addons.map(m =>
+        `<button class="chip" style="padding:5px 10px;font-size:11.5px;" onclick="updateCartItem('${m.id}', 1)">+ ${escapeHtml(m.name.replace(' (add-on)', ''))} <strong style="color:var(--accent);">${fmtINR(m.price)}</strong></button>`
+      ).join('');
+    }
+    function toggleAutoDeductStock() {
+      state.autoDeductStock = state.autoDeductStock === false ? true : false;
+      saveState(); renderInventory();
+      toast(state.autoDeductStock ? 'Auto-deduct stock ON' : 'Auto-deduct stock OFF');
+    }
+    function autoDeductInventory(items) {
+      if (state.autoDeductStock === false || !Array.isArray(state.inventory) || !state.inventory.length || !Array.isArray(items)) return;
+      const cut = (kw, amt) => {
+        const inv = state.inventory.find(x => (x.name || '').toLowerCase().includes(kw));
+        if (inv) inv.qty = Math.max(0, Math.round((Number(inv.qty) - amt) * 100) / 100);
+      };
+      items.forEach(it => {
+        const nm = (it.name || '').toLowerCase();
+        const q = Number(it.qty) || 1;
+        if (nm.includes('rumali') || nm.includes('kathi') || nm.includes('roll') || nm.includes('shawarma')) cut('roti', q);
+        if (nm.includes('chicken')) cut('chicken', 0.12 * q);
+        if (nm.includes('paneer')) cut('paneer', 0.1 * q);
+        if (nm.includes('momos')) cut('momos', 0.15 * q);
+        if (nm.includes('mayo')) cut('mayo', 0.05 * q);
+      });
+    }
+    function setPrintWidth(w) {
+      state.printWidth = w;
+      saveState(); applyPrintWidthUI();
+      toast(w === 'std' ? 'Standard print size' : `Thermal ${w} print mode`);
+    }
+    function applyPrintWidthUI() {
+      const pw = state.printWidth || 'std';
+      document.body.classList.toggle('print-58mm', pw === '58mm');
+      document.body.classList.toggle('print-80mm', pw === '80mm');
+      document.querySelectorAll('#print-width-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.pw === pw));
+    }
+    function downloadReceiptPNG() {
+      const b = state.bills.find(x => x.id === currentReceiptBillId);
+      if (!b) return;
+      const W = 640;
+      const lineH = 28;
+      const rows = b.items.length;
+      const H = 370 + rows * lineH + (b.discount > 0 ? 26 : 0) + ((b.packing || 0) > 0 ? 26 : 0) + (b.b2bGstin ? 24 : 0);
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fafaf7';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#d5e2d9';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+
+      let y = 52;
+      ctx.fillStyle = '#139b4e';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(b.b2bGstin ? 'TAX INVOICE (B2B)' : 'RECEIPT', 36, y);
+      ctx.fillStyle = '#0e1410';
+      ctx.textAlign = 'right';
+      ctx.fillText(`No. ${String(b.number).padStart(6, '0')}`, W - 36, y);
+
+      y += 48;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillStyle = '#0e1410';
+      ctx.fillText(state.settings.name || 'Chilly Punjab', W / 2, y);
+
+      y += 26;
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#415047';
+      ctx.fillText((state.settings.address || '').slice(0, 62), W / 2, y);
+      y += 20;
+      ctx.fillText(`GSTIN: ${state.settings.gstin || ''}  ·  ${fmtDateShort(b.date)} ${fmtTime(b.date)}`, W / 2, y);
+      y += 20;
+      ctx.fillText(`${b.tableName}${b.orderType && b.orderType !== 'Dine-in' ? ' · ' + b.orderType : ''}${b.customerName ? ' · ' + b.customerName : ''}`, W / 2, y);
+      if (b.b2bGstin) { y += 20; ctx.fillText(`Client GSTIN: ${b.b2bGstin}`, W / 2, y); }
+
+      const hr = () => {
+        y += 18;
+        ctx.strokeStyle = '#1f2e24'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(W - 32, y); ctx.stroke();
+        ctx.setLineDash([]);
+        y += 22;
+      };
+      hr();
+
+      ctx.font = '17px monospace';
+      ctx.fillStyle = '#0e1410';
+      b.items.forEach(it => {
+        ctx.textAlign = 'left';
+        ctx.fillText(`${it.name.slice(0, 32)} x${it.qty}`, 36, y);
+        ctx.textAlign = 'right';
+        ctx.fillText((it.price * it.qty).toFixed(2), W - 36, y);
+        y += lineH;
+      });
+      hr();
+
+      const sumRow = (lbl, val, bold = false, size = 16) => {
+        ctx.font = `${bold ? 'bold ' : ''}${size}px monospace`;
+        ctx.fillStyle = '#0e1410';
+        ctx.textAlign = 'left'; ctx.fillText(lbl, 36, y);
+        ctx.textAlign = 'right'; ctx.fillText(val, W - 36, y);
+        y += size + 10;
+      };
+      sumRow('Subtotal', b.subtotal.toFixed(2));
+      if (b.discount > 0) sumRow('Discount', '-' + b.discount.toFixed(2));
+      if ((b.packing || 0) > 0) sumRow('Packing / Tip', '+' + Number(b.packing).toFixed(2));
+      const rate = b.gstRate ?? 5;
+      if (rate > 0) sumRow(`GST (${rate}% incl.)`, (b.cgst + b.sgst).toFixed(2));
+      sumRow('TOTAL', `Rs ${b.total}`, true, 26);
+      sumRow('Payment', b.status === 'cancelled' ? 'CANCELLED' : b.payMethod, false, 15);
+
+      y += 24;
+      ctx.textAlign = 'center';
+      ctx.font = 'italic bold 24px Georgia, serif';
+      ctx.fillStyle = '#139b4e';
+      ctx.fillText('Thank you! Visit again.', W / 2, y);
+      y += 22;
+      ctx.font = '13px monospace';
+      ctx.fillStyle = '#415047';
+      ctx.fillText(`UPI: ${state.settings.upi || ''}`, W / 2, y);
+
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ChillyPunjab_Bill_${b.number}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        toast(`Saved Bill #${b.number} PNG!`);
+      }, 'image/png');
+    }
 
     function renderAll() { renderHome(); renderTables(); renderBills(); renderReports(); renderMore(); updateOnlineSyncIndicators(); }
     applyTheme();
