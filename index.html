@@ -2551,14 +2551,14 @@
       <div class="field">
         <label for="ai-provider">AI Provider</label>
         <select id="ai-provider" onchange="onAIProviderChange()">
-          <option value="gemini">Google Gemini (AI Studio Key — Recommended)</option>
+          <option value="gemini">Google Gemini (AI Studio)</option>
           <option value="openrouter">OpenRouter (Many models)</option>
           <option value="openai">OpenAI (GPT)</option>
         </select>
       </div>
       <div class="field">
         <label for="ai-model">Model Name</label>
-        <input id="ai-model" class="input" type="text" placeholder="gemini-2.0-flash" />
+        <input id="ai-model" class="input" type="text" placeholder="gemini-3.8-flash" />
       </div>
       <div class="field">
         <label for="ai-api-key">API Key (saved only on this phone)</label>
@@ -5677,8 +5677,8 @@
 
     /* ========= CP AI ASSISTANT ENGINE (Voice + Free Hinglish + Smart LLM API) ========= */
     const AI_DEFAULT_MODELS = {
-      openrouter: 'google/gemini-2.0-flash-001',
-      gemini: 'gemini-2.0-flash',
+      openrouter: 'google/gemini-3.8-flash',
+      gemini: 'gemini-3.8-flash',
       openai: 'gpt-4o-mini'
     };
     let aiMessages = [];
@@ -5690,6 +5690,9 @@
     function ensureAIConfig() {
       if (!state.aiConfig) {
         state.aiConfig = { provider: 'gemini', model: AI_DEFAULT_MODELS.gemini, apiKey: '' };
+      }
+      if (state.aiConfig.provider === 'gemini' && (!state.aiConfig.model || /^gemini-(1\.5|2\.0)-flash$/i.test(state.aiConfig.model.trim()))) {
+        state.aiConfig.model = AI_DEFAULT_MODELS.gemini;
       }
       return state.aiConfig;
     }
