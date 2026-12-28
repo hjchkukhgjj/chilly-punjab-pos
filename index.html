@@ -3072,6 +3072,12 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     function todayKey() { return dateKey(new Date().toISOString()); }
+    function isSameDay(a, b) {
+      if (!a || !b) return false;
+      const da = a instanceof Date ? a.toISOString() : a;
+      const db = b instanceof Date ? b.toISOString() : b;
+      return dateKey(da) === dateKey(db);
+    }
     function gstRate() { return Number(state.settings.gstRate ?? 5); }
     function calcGST(inclusiveNet) {
       const rate = gstRate();
