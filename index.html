@@ -11589,5 +11589,255 @@ nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active s
 })();
 </script>
 
+<style id="cp-ai-v36-css">
+/* ===== v36: AI ASSISTANT PRO MAX + GLOBAL PREMIUM POLISH ===== */
+html,body{max-width:100%!important;overflow-x:hidden!important}
+.sheet-ai-box{
+  border-radius:28px 28px 0 0!important;
+  box-shadow:0 -12px 48px rgba(0,0,0,.18)!important;
+}
+.sheet-ai-box .sheet-head{
+  padding-bottom:10px!important;
+  border-bottom:1px solid rgba(127,127,127,.10)!important;
+}
+.sheet-ai-box .sheet-title{
+  font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif!important;
+  font-weight:800!important;
+  letter-spacing:-.025em!important;
+}
+#ai-pulse-bar{
+  gap:8px!important;
+  padding:10px 0 8px!important;
+}
+#ai-pulse-bar .ai-pulse-cell{
+  border-radius:14px!important;
+  border:1px solid rgba(127,127,127,.12)!important;
+  box-shadow:0 2px 10px -6px rgba(0,0,0,.12)!important;
+  padding:9px 6px!important;
+}
+#ai-pulse-bar .ai-pulse-lbl{
+  font-size:10px!important;
+  font-weight:700!important;
+  letter-spacing:.04em!important;
+  text-transform:uppercase!important;
+  opacity:.72!important;
+}
+#ai-chat-log{
+  padding:10px 2px 14px!important;
+  gap:10px!important;
+  scroll-behavior:smooth;
+}
+#ai-chat-log .ai-msg-bot{
+  border-radius:8px 20px 20px 20px!important;
+  border:1px solid rgba(127,127,127,.12)!important;
+  box-shadow:0 2px 4px rgba(0,0,0,.03),0 10px 24px -14px rgba(0,0,0,.14)!important;
+  font-size:13.5px!important;
+  line-height:1.58!important;
+}
+#ai-chat-log .ai-msg-user{
+  border-radius:20px 20px 6px 20px!important;
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.38)!important;
+  font-size:13.5px!important;
+  font-weight:500!important;
+}
+.sheet-ai-box .ai-input-row{
+  border-radius:999px!important;
+  border:1px solid rgba(127,127,127,.16)!important;
+  padding:6px 6px 6px 8px!important;
+  box-shadow:0 6px 24px -10px rgba(0,0,0,.16)!important;
+  margin-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  gap:6px!important;
+}
+.sheet-ai-box #ai-input{
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  font-size:14px!important;
+  padding:8px 4px!important;
+}
+.sheet-ai-box .ai-send-btn{
+  border-radius:999px!important;
+  box-shadow:0 4px 12px -4px rgba(0,0,0,.35)!important;
+  transition:transform .14s cubic-bezier(.22,1,.36,1)!important;
+}
+.sheet-ai-box .ai-send-btn:active{transform:scale(.92)!important}
+.sheet-ai-box .chip{
+  border-radius:999px!important;
+  font-weight:700!important;
+  font-size:12px!important;
+  padding:7px 13px!important;
+  border:1px solid rgba(127,127,127,.16)!important;
+  white-space:nowrap!important;
+}
+.ai-v36-welcome{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;
+}
+.ai-v36-card{
+  text-align:left;padding:10px 11px;border-radius:14px;
+  border:1px solid rgba(127,127,127,.15);
+  background:var(--card,var(--bg,#fff));
+  color:var(--text,#101210);
+  font-size:12px;font-weight:700;cursor:pointer;
+  box-shadow:0 2px 8px -6px rgba(0,0,0,.12);
+  transition:transform .12s ease;
+}
+.ai-v36-card:active{transform:scale(.96)}
+.ai-v36-card small{display:block;font-size:10.5px;font-weight:500;opacity:.68;margin-top:2px}
+</style>
+<script id="cp-ai-v36">
+/* ===== v36: AI ASSISTANT ULTRA-SMART LOCAL BRAIN (BILL #, 7D TREND, MARGIN %, FORECAST, PRICE LOOKUP) ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const EXP_KEY = 'cp_v31_expenses';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const loadPos = () => { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } };
+  const loadExp = () => { try { return JSON.parse(localStorage.getItem(EXP_KEY)) || []; } catch (e) { return []; } };
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const sameDay = (ds, ref = new Date()) => {
+    if (!ds) return false;
+    const d = new Date(ds);
+    return !isNaN(d) && d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+
+  function smartProAnswer(q){
+    const s = q.toLowerCase().trim();
+    const pos = loadPos();
+    const bills = Array.isArray(pos.bills) ? pos.bills.filter(b => !b.cancelled) : [];
+    const today = bills.filter(b => sameDay(b.date));
+    const menu = Array.isArray(pos.menu) ? pos.menu : [];
+
+    // 1. Specific Bill # lookup (e.g., "bill 12", "#12")
+    const bm = s.match(/(?:bill\s*#?\s*|#)(\d{1,6})\b/);
+    if (bm && !/last|latest|pichla/.test(s)) {
+      const target = bm[1];
+      const found = bills.find(b => String(b.number ?? b.id ?? '') === target);
+      if (!found) return `Bill #${target} nahi mila. Check karke dobara bill number likhein.`;
+      const its = (found.items || found.cart || []).map(i => `• ${i.name || 'Item'} × ${i.qty || 1} — ${fmt((i.price || 0) * (i.qty || 1))}`).join('\n');
+      return `🧾 *Bill #${found.number ?? found.id} Details*\n• Total: ${fmt(amt(found))}\n• Payment: ${found.payMethod || found.paymentMethod || 'Cash'}\n• Customer: ${found.customerName || 'Walk-in'}\n• Date: ${found.date ? new Date(found.date).toLocaleString('en-IN') : '—'}${its ? `\n\n*Items:*\n${its}` : ''}`;
+    }
+
+    // 2. Menu price / rate lookup (e.g., "price paneer", "rate naan")
+    const pm = s.match(/(?:price|rate|kitne ka|kitna hai)\s+(.+)/);
+    if (pm) {
+      const needle = pm[1].replace(/[?!.]/g, '').trim();
+      if (needle.length >= 2) {
+        const hits = menu.filter(m => String(m.name || '').toLowerCase().includes(needle)).slice(0, 6);
+        if (hits.length) {
+          return `🍽️ *Menu Price Lookup ("${needle}"):*\n` +
+            hits.map(m => `• ${m.name} — *${fmt(m.price ?? m.rate ?? 0)}*${(m.available === false || m.outOfStock === true) ? ' (Out of Stock)' : ''}`).join('\n');
+        }
+      }
+    }
+
+    // 3. 7-Day Weekly Trend
+    if (/\b(week|weekly|7\s*day|hafte|hafta|trend)\b/.test(s)) {
+      const lines = [];
+      let total7 = 0, count7 = 0;
+      for (let i = 6; i >= 0; i--) {
+        const ref = new Date();
+        ref.setDate(ref.getDate() - i);
+        const db = bills.filter(b => sameDay(b.date, ref));
+        const sum = db.reduce((acc, b) => acc + amt(b), 0);
+        total7 += sum; count7 += db.length;
+        const lbl = ref.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+        lines.push(`• ${lbl}: ${fmt(sum)} (${db.length} bills)`);
+      }
+      return `📊 *Last 7 Days Sales Trend*\n${lines.join('\n')}\n\n*7-Day Total:* ${fmt(total7)} (${count7} bills · Avg/day ${fmt(total7 / 7)})`;
+    }
+
+    // 4. Margin % / Avg Bill Health
+    if (/margin|avg|average|health|performance/.test(s)) {
+      const sales = today.reduce((acc, b) => acc + amt(b), 0);
+      const expP = loadExp().filter(x => sameDay(x.date)).reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+      const expC = Array.isArray(pos.expenses) ? pos.expenses.filter(x => sameDay(x.date)).reduce((acc, x) => acc + (Number(x.amount ?? x.amt) || 0), 0) : 0;
+      const exp = expP + expC;
+      const net = sales - exp;
+      const margin = sales > 0 ? Math.round((net / sales) * 100) : 0;
+      const avg = today.length ? sales / today.length : 0;
+      return `📈 *Today's Business Health*\n• Revenue: ${fmt(sales)}\n• Expenses: ${fmt(exp)}\n• Net Profit: ${fmt(net)}\n• Net Margin: *${margin}%*\n• Avg Bill Value: ${fmt(avg)} (${today.length} bills)`;
+    }
+
+    // 5. Tomorrow / Prep Forecast
+    if (/forecast|kal|prep|tomorrow|prediction/.test(s)) {
+      const recent = [];
+      for (let i = 0; i < 7; i++) {
+        const ref = new Date();
+        ref.setDate(ref.getDate() - i);
+        const sDay = bills.filter(b => sameDay(b.date, ref)).reduce((acc, b) => acc + amt(b), 0);
+        if (sDay > 0) recent.push(sDay);
+      }
+      const avgDay = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0;
+      const map = new Map();
+      bills.slice(-40).forEach(b => (b.items || b.cart || []).forEach(it => {
+        const nm = String(it?.name || '').trim();
+        if (nm) map.set(nm, (map.get(nm) || 0) + (Number(it.qty ?? 1) || 1));
+      }));
+      const top = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      return `🔮 *Prep & Sales Forecast*\n• Expected Daily Sales: ~${fmt(avgDay)} (based on active days)\n${top.length ? `• Keep Extra Prep Ready:\n` + top.map(([n, q]) => `  - ${n} (recent qty: ${q})`).join('\n') : '• More bills aane par top prep items automatically dikhenge!'}`;
+    }
+
+    return null;
+  }
+
+  function addV36Chips(){
+    const row = document.querySelector('#sheet-ai .chip-row');
+    if (!row || row.querySelector('[data-v36-chip]')) return;
+    const clearBtn = [...row.querySelectorAll('.chip')].find(b => /clear/i.test(b.textContent));
+    [['7-Day Trend', 'Show last 7 days weekly trend'],
+     ['Profit %', 'Show today margin and average bill'],
+     ['Forecast', 'Give tomorrow prep forecast']].forEach(([lbl, prompt]) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.dataset.v36Chip = '1';
+      b.textContent = lbl;
+      b.onclick = () => { if (typeof sendAIPrompt === 'function') sendAIPrompt(prompt); };
+      if (clearBtn) row.insertBefore(b, clearBtn);
+      else row.appendChild(b);
+    });
+  }
+
+  function addWelcomeGrid(){
+    const log = document.getElementById('ai-chat-log');
+    if (!log || log.querySelector('.ai-v36-welcome') || log.querySelectorAll('.ai-msg-user').length > 0) return;
+    const grid = document.createElement('div');
+    grid.className = 'ai-v36-welcome';
+    [['📊 7-Day Trend', 'Weekly sales breakdown', 'Show last 7 days weekly trend'],
+     ['💰 Profit %', 'Margin & avg bill check', 'Show today margin and average bill'],
+     ['🔮 Prep Forecast', 'What to stock up for rush', 'Give tomorrow prep forecast'],
+     ['🧾 Last Bill', 'Latest bill items & mode', 'Show last bill details']].forEach(([t, sub, pr]) => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'ai-v36-card';
+      c.innerHTML = `${t}<small>${sub}</small>`;
+      c.onclick = () => { if (typeof sendAIPrompt === 'function') sendAIPrompt(pr); };
+      grid.append(c);
+    });
+    log.appendChild(grid);
+  }
+
+  // Wrap offlineEnglish cleanly on top of v32
+  const t = setInterval(() => {
+    if (typeof window.offlineEnglish === 'function' && !window.offlineEnglish._v36) {
+      const prev = window.offlineEnglish;
+      const wrapped = (text, note) => {
+        const smart = smartProAnswer(String(text || ''));
+        if (smart) return { reply: smart, actions: [] };
+        return prev(text, note);
+      };
+      wrapped._v32 = true;
+      wrapped._v36 = true;
+      window.offlineEnglish = wrapped;
+    }
+    addV36Chips();
+    addWelcomeGrid();
+  }, 450);
+  setTimeout(() => clearInterval(t), 12000);
+
+  const obs = new MutationObserver(() => { addV36Chips(); addWelcomeGrid(); });
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); addV36Chips(); addWelcomeGrid(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); addV36Chips(); addWelcomeGrid(); });
+})();
+</script>
+
 </body>
 </html>
