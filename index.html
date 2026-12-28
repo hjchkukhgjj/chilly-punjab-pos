@@ -10851,5 +10851,252 @@ nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active s
 })();
 </script>
 
+<script id="cp-v31-pro">
+/* ===== v31: QUICK EXPENSE + INSTANT UPI PAY + SPLIT BY PEOPLE + MENU PRICE CHECKER ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const EXP_KEY = 'cp_v31_expenses';
+  const UPI_KEY = 'cp_v31_upi_id';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const loadPos = () => { try { return JSON.parse(localStorage.getItem(SK)) || null; } catch (e) { return null; } };
+  const loadExp = () => { try { return JSON.parse(localStorage.getItem(EXP_KEY)) || []; } catch (e) { return []; } };
+  const saveExp = arr => { try { localStorage.setItem(EXP_KEY, JSON.stringify(arr)); } catch (e) {} };
+  const isToday = ds => {
+    if (!ds) return false;
+    const d = new Date(ds), n = new Date();
+    return !isNaN(d) && d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  };
+
+  function sheet(title, builder){
+    const old = document.getElementById('v31-ov');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'v31-ov'; ov.className = 'v25-ov';
+    const sh = document.createElement('div');
+    sh.className = 'v25-sh';
+    sh.style.maxHeight = '84vh';
+    sh.style.overflowY = 'auto';
+    sh.innerHTML = `<h3>${esc(title)}</h3>`;
+    builder(sh, () => ov.remove());
+    const closeB = document.createElement('button');
+    closeB.type = 'button'; closeB.className = 'v25-close'; closeB.textContent = 'Close';
+    closeB.onclick = () => ov.remove();
+    sh.append(closeB);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  /* 1. Quick Expense Entry (Today's Petty Cash Tracker) */
+  function openQuickExpense(){
+    sheet('Quick Expense (Petty Cash)', sh => {
+      const nameIn = document.createElement('input');
+      nameIn.type = 'text'; nameIn.className = 'v25-in'; nameIn.placeholder = 'Item (e.g., Milk, Gas, Ice)';
+      const amtIn = document.createElement('input');
+      amtIn.type = 'number'; amtIn.className = 'v25-in'; amtIn.placeholder = 'Amount (₹)';
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      ['Milk', 'Vegetables', 'Gas', 'Ice', 'Staff Tea', 'Cleaning'].forEach(lbl => {
+        const c = document.createElement('button');
+        c.type = 'button'; c.className = 'v25-chip'; c.textContent = lbl;
+        c.onclick = () => { nameIn.value = lbl; amtIn.focus(); };
+        chips.append(c);
+      });
+      const addB = document.createElement('button');
+      addB.type = 'button'; addB.className = 'v25-chip k'; addB.textContent = '+ Add Expense';
+      const totalBox = document.createElement('div'); totalBox.className = 'v25-res';
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;';
+
+      const render = () => {
+        const today = loadExp().filter(x => isToday(x.date));
+        const sum = today.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        totalBox.innerHTML = `Today's Expenses: <b>${fmt(sum)}</b> (${today.length} entr${today.length === 1 ? 'y' : 'ies'})`;
+        list.innerHTML = '';
+        today.slice().reverse().forEach(item => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#f7f6f2;font-size:13px;';
+          row.innerHTML = `<span><b>${esc(item.name)}</b> · ${fmt(item.amount)}</span>`;
+          const del = document.createElement('button');
+          del.type = 'button'; del.textContent = '×';
+          del.style.cssText = 'border:0;background:none;color:#dc2626;font-size:18px;font-weight:800;cursor:pointer;padding:0 4px;';
+          del.onclick = () => { saveExp(loadExp().filter(x => x.id !== item.id)); render(); };
+          row.append(del);
+          list.append(row);
+        });
+      };
+
+      addB.onclick = () => {
+        const name = nameIn.value.trim();
+        const amount = Number(amtIn.value) || 0;
+        if (!name || amount <= 0) return;
+        const arr = loadExp();
+        arr.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, amount, date: new Date().toISOString() });
+        saveExp(arr);
+        nameIn.value = ''; amtIn.value = '';
+        render();
+      };
+
+      sh.append(nameIn, amtIn, chips, addB, totalBox, list);
+      render();
+    });
+  }
+
+  /* 2. Instant UPI Pay Link & Share */
+  function openUpiPay(){
+    sheet('Instant UPI Collect', sh => {
+      const pos = loadPos();
+      const savedUpi = localStorage.getItem(UPI_KEY) || (pos && pos.settings && (pos.settings.upi || pos.settings.upiId)) || '';
+      const upiIn = document.createElement('input');
+      upiIn.type = 'text'; upiIn.className = 'v25-in'; upiIn.placeholder = 'Restaurant UPI ID (e.g., chillypunjab@upi)';
+      upiIn.value = savedUpi;
+      const amtIn = document.createElement('input');
+      amtIn.type = 'number'; amtIn.className = 'v25-in'; amtIn.placeholder = 'Amount to Collect (₹)';
+      const noteIn = document.createElement('input');
+      noteIn.type = 'text'; noteIn.className = 'v25-in'; noteIn.placeholder = 'Bill # or Note (optional)';
+
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Enter UPI ID & amount';
+      const qrBox = document.createElement('div');
+      qrBox.style.cssText = 'display:flex;justify-content:center;padding:8px 0;';
+      const act = document.createElement('div'); act.className = 'v25-chips';
+
+      const buildUri = () => {
+        const pa = upiIn.value.trim();
+        const am = Number(amtIn.value) || 0;
+        if (!pa || !pa.includes('@')) return '';
+        localStorage.setItem(UPI_KEY, pa);
+        const tn = noteIn.value.trim() || 'Chilly Punjab Bill';
+        return `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent('Chilly Punjab')}${am > 0 ? `&am=${am.toFixed(2)}` : ''}&cu=INR&tn=${encodeURIComponent(tn)}`;
+      };
+
+      const genB = document.createElement('button');
+      genB.type = 'button'; genB.className = 'v25-chip k'; genB.textContent = 'Create Pay Link';
+      genB.onclick = () => {
+        const uri = buildUri();
+        if (!uri) { res.textContent = 'Enter a valid UPI ID (must contain @)'; return; }
+        res.textContent = `Ready: ${fmt(amtIn.value || 0)} → ${upiIn.value.trim()}`;
+        qrBox.innerHTML = '';
+        if (typeof window.generateQRSvg === 'function') {
+          try { qrBox.innerHTML = window.generateQRSvg(uri); } catch (e) {}
+        }
+      };
+
+      const copyB = document.createElement('button');
+      copyB.type = 'button'; copyB.className = 'v25-chip'; copyB.textContent = 'Copy Link';
+      copyB.onclick = async () => {
+        const uri = buildUri();
+        if (!uri) { res.textContent = 'Enter a valid UPI ID first'; return; }
+        try { await navigator.clipboard.writeText(uri); copyB.textContent = 'Copied!'; setTimeout(() => { copyB.textContent = 'Copy Link'; }, 1200); } catch (e) {}
+      };
+
+      const waB = document.createElement('button');
+      waB.type = 'button'; waB.className = 'v25-chip'; waB.textContent = 'WhatsApp UPI';
+      waB.onclick = () => {
+        const uri = buildUri();
+        if (!uri) { res.textContent = 'Enter a valid UPI ID first'; return; }
+        const txt = `Chilly Punjab Payment\nAmount: ${fmt(amtIn.value || 0)}\nUPI ID: ${upiIn.value.trim()}\nPay Now: ${uri}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+      };
+
+      act.append(genB, copyB, waB);
+      sh.append(upiIn, amtIn, noteIn, act, res, qrBox);
+    });
+  }
+
+  /* 3. Bill Splitter by People + Tip */
+  function openSplitPeople(){
+    sheet('Split Bill by People', sh => {
+      let people = 2, tipPct = 0;
+      const totIn = document.createElement('input');
+      totIn.type = 'number'; totIn.className = 'v25-in'; totIn.placeholder = 'Total Bill (₹)';
+      const pChips = document.createElement('div'); pChips.className = 'v25-chips';
+      const tChips = document.createElement('div'); tChips.className = 'v25-chips';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Enter total bill amount';
+
+      const calc = () => {
+        const base = Number(totIn.value) || 0;
+        if (!base) { res.textContent = 'Enter total bill amount'; return; }
+        const final = base * (1 + tipPct / 100);
+        const each = final / people;
+        res.innerHTML = `<b>${fmt(each)}</b> per person (${people} people${tipPct ? `, +${tipPct}% tip` : ''})<br><small>Grand Total: ${fmt(final)}</small>`;
+      };
+
+      [2, 3, 4, 5, 6, 8].forEach(n => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'v25-chip' + (n === 2 ? ' k' : ''); b.textContent = `${n}P`;
+        b.onclick = () => {
+          people = n;
+          [...pChips.children].forEach(x => x.classList.toggle('k', x === b));
+          calc();
+        };
+        pChips.append(b);
+      });
+      [0, 5, 10, 15].forEach(t => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'v25-chip' + (t === 0 ? ' k' : ''); b.textContent = t ? `+${t}% Tip` : 'No Tip';
+        b.onclick = () => {
+          tipPct = t;
+          [...tChips.children].forEach(x => x.classList.toggle('k', x === b));
+          calc();
+        };
+        tChips.append(b);
+      });
+      totIn.oninput = calc;
+      sh.append(totIn, pChips, tChips, res);
+    });
+  }
+
+  /* 4. Live Menu Quick Price Checker */
+  function openPriceCheck(){
+    sheet('Menu Price Checker', sh => {
+      const search = document.createElement('input');
+      search.type = 'text'; search.className = 'v25-in'; search.placeholder = 'Search any dish...';
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px;';
+
+      const render = (q = '') => {
+        list.innerHTML = '';
+        const data = loadPos();
+        const menu = data && Array.isArray(data.menu) ? data.menu : [];
+        const needle = q.trim().toLowerCase();
+        const shown = menu.filter(it => !needle || String(it.name || '').toLowerCase().includes(needle) || String(it.cat || it.category || '').toLowerCase().includes(needle)).slice(0, 40);
+        if (!shown.length) {
+          list.innerHTML = '<div class="v25-res">No matching items found.</div>';
+          return;
+        }
+        shown.forEach(it => {
+          const out = it.available === false || it.outOfStock === true;
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:#f7f6f2;font-size:13px;';
+          row.innerHTML = `<span><b>${esc(it.name || 'Item')}</b><br><small style="color:#6c756e">${esc(it.cat || it.category || 'Menu')}${out ? ' · Out of Stock' : ''}</small></span><b style="font-size:14px;color:#101210">${fmt(it.price ?? it.rate ?? 0)}</b>`;
+          list.append(row);
+        });
+      };
+      search.oninput = () => render(search.value);
+      sh.append(search, list);
+      render();
+    });
+  }
+
+  function mountV31(){
+    const card = document.getElementById('cp-v22-pro-card');
+    if (!card || document.getElementById('v31-exp')) return;
+    const grid = card.querySelector('.btn-grid');
+    if (!grid) return;
+    [['v31-exp', 'Quick Expense', openQuickExpense],
+     ['v31-qr', 'UPI Collect', openUpiPay],
+     ['v31-ppl', 'Split People', openSplitPeople],
+     ['v31-price', 'Price Check', openPriceCheck]].forEach(([id, lbl, fn]) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.id = id; b.textContent = lbl; b.onclick = fn;
+      grid.append(b);
+    });
+  }
+  const obs = new MutationObserver(() => mountV31());
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); mountV31(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); mountV31(); });
+})();
+</script>
+
 </body>
 </html>
