@@ -2090,7 +2090,8 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
       acts.append(
         btn('Void Bill', () => { o.remove(); handleRealAction(entry, 'void'); }, 'brm-tag void'),
         btn('Refund', () => { o.remove(); handleRealAction(entry, 'refund'); }, 'brm-tag ref'),
-        btn('Correction', () => { o.remove(); handleRealAction(entry, 'correct'); })
+        btn('Correction', () => { o.remove(); handleRealAction(entry, 'correct'); }),
+        btn('Delete Permanently', () => { o.remove(); deleteRealBillPermanently(entry); }, 'v11-danger-btn')
       );
     }
     acts.append(btn('Close', () => o.remove()));
@@ -2192,6 +2193,80 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
     } catch (e) {
       say('Error: ' + (e.message || e));
     }
+  }
+
+  /* ---- Owner Single REAL Bill Permanent Delete (Confirmation + Audit + Supabase Verify) ---- */
+  function deleteRealBillPermanently(entry){
+    const b = entry.data;
+    const deps = depsForBill(b);
+    const msg = [
+      `PERMANENT DELETE — Bill #${b.number ?? b.id}`,
+      `Amount: ${inr(billTotal(b))}`,
+      `Date: ${when(b.date)}`,
+      `Customer: ${b.customerName || 'Walk-in'}`,
+      `Pay Mode: ${b.payMethod || 'Cash'}`,
+      `Linked Ledger Entries: ${deps.ledger.length}`,
+      deps.isKhata ? 'Warning: Ye Udhaar/Khata bill hai — customer balance alag se check karein.' : 'No Khata warning.',
+      '',
+      'Ye bill Supabase pos_records se permanent delete hoga (audit trail saved rahega).',
+      'Agle POS Sync par (auto 90s ya Sync from Cloud) phone POS se bhi hatt jayega.',
+      '',
+      'Confirm karne ke liye type karein: DELETE'
+    ].join('\n');
+
+    ask(`Delete Bill #${b.number ?? b.id}`, msg, 'DELETE', async () => {
+      const { uid, email } = await requireAuth();
+      const id = entry.rowId;
+      let ledgerStatus = '0 linked ledger';
+      let errMsgs = [];
+
+      /* 1. Save deletion snapshot in auditLog BEFORE deleting */
+      const snap = `Bill #${b.number ?? id} | ₹${billTotal(b)} | ${b.customerName || 'Walk-in'} | ${b.payMethod || 'Cash'} | ${b.date || ''}`;
+      await appendCloudAudit(uid, email, 'REAL_BILL_PERM_DELETE', '#' + (b.number ?? id), snap);
+
+      /* 2. Delete linked ledger rows for consistency */
+      if (deps.ledger.length) {
+        const lIds = deps.ledger.map(x => x.rowId);
+        const { error: le } = await db.from('pos_records')
+          .delete().eq('user_id', uid).eq('kind', 'ledger').in('id', lIds);
+        ledgerStatus = le ? ('Ledger delete failed: ' + le.message) : (`${lIds.length} linked ledger removed`);
+        if (le) errMsgs.push(ledgerStatus);
+      }
+
+      /* 3. Delete the bill row from Supabase pos_records */
+      const { error: be } = await db.from('pos_records')
+        .delete().eq('user_id', uid).eq('kind', 'bill').eq('id', id);
+      if (be) errMsgs.push('Bill delete failed: ' + be.message);
+
+      /* 4. MANDATORY post-delete verification query in Supabase */
+      const { data: chk, error: ve } = await db.from('pos_records')
+        .select('id').eq('user_id', uid).eq('kind', 'bill').eq('id', id).maybeSingle();
+      let ok = 0, failed = 1, dbVerified = 'NOT VERIFIED';
+      if (ve) {
+        dbVerified = 'VERIFY FAILED: ' + ve.message;
+      } else if (!chk) {
+        ok = 1; failed = 0;
+        dbVerified = 'VERIFIED: Bill gone from Supabase (syncs out of POS on next pull)';
+      } else {
+        dbVerified = 'BLOCKED: Bill still exists in Supabase (check RLS DELETE policy)';
+      }
+
+      BR.selected.delete(id);
+      await loadAll();
+
+      makeReport({
+        selected: 1,
+        classification: 'REAL',
+        operation: 'PERMANENT DELETE',
+        ok,
+        failed,
+        relatedStatus: ledgerStatus,
+        dbVerified,
+        details: errMsgs.join(' | ') || snap
+      });
+      say(ok === 1 ? `BOOM! Bill #${b.number ?? id} Supabase se permanent deleted!` : dbVerified);
+      draw();
+    });
   }
 
   /* ---- TEST Bill Permanent Cleanup (Strict Safety Checks + Verification) ---- */
@@ -2391,7 +2466,8 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
           acts.append(
             btn('Void', () => handleRealAction(entry, 'void')),
             btn('Refund', () => handleRealAction(entry, 'refund')),
-            btn('Correct', () => handleRealAction(entry, 'correct'))
+            btn('Correct', () => handleRealAction(entry, 'correct')),
+            btn('Delete', () => deleteRealBillPermanently(entry), 'v11-danger-btn')
           );
         }
         box.append(acts);
