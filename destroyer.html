@@ -3130,14 +3130,7 @@ nav{grid-template-columns:repeat(4,1fr)!important}
     const tr = el('div', null, 'v19-top-r');
     const syncB = btn('↻', () => { if (typeof loadAll === 'function') loadAll().then(() => { say('Synced!'); draw(); }); }, 'v19-icon-btn');
     syncB.title = 'Sync Live';
-    const thB = btn(document.documentElement.getAttribute('data-t') === 'dark' ? '☀' : '☾', () => {
-      const cur = document.documentElement.getAttribute('data-t') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-t', cur);
-      try { localStorage.setItem('cp_d_theme4', cur); } catch (e) {}
-      draw();
-    }, 'v19-icon-btn');
-    thB.id = 'v23-theme-btn';
-    tr.append(syncB, thB);
+    tr.append(syncB);
     top.append(tl, tr);
     v.append(top);
 
@@ -3641,6 +3634,18 @@ main > button#theme, main > .theme-btn, body > .theme-btn {
   font-size: 13px !important;
   line-height: 1.55 !important;
   color: var(--mut) !important;
+}
+</style>
+
+
+<style id="cp-no-moons-v25">
+/* Remove ALL floating/top moon (night mode) buttons — toggle cleanly from More menu */
+button.round, #v23-theme-btn, .v19-top-r > button + button, button[aria-label*="theme" i], button[aria-label*="dark" i], button[aria-label*="night" i] {
+  display: none !important;
+}
+/* Ensure Home top bar stays ultra clean: title + 1 sync button */
+.v19-top-r {
+  gap: 0 !important;
 }
 </style>
 
