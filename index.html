@@ -10559,5 +10559,82 @@ button,.btn{
 button:active,.btn:active{transform:scale(.972)}
 </style>
 
+<style id="cp-motion-v27">
+@keyframes cpCardSpring{
+  from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes cpGlassSheen{
+  0%,70%{transform:translate3d(-140%,0,0) skewX(-20deg);opacity:0}
+  78%{opacity:.38}
+  94%,100%{transform:translate3d(240%,0,0) skewX(-20deg);opacity:0}
+}
+@keyframes cpNavPop{
+  0%{transform:scale(.82) translateY(2px)}
+  58%{transform:scale(1.12) translateY(-2px)}
+  100%{transform:scale(1) translateY(0)}
+}
+@keyframes cpRippleOut{
+  from{transform:scale(0);opacity:.22}
+  to{transform:scale(2.8);opacity:0}
+}
+.kpi-card,.hero-card,.stat-card,.table-card,.menu-card,.bill-card,.panel{
+  animation:cpCardSpring .36s cubic-bezier(.22,1,.36,1) both;
+}
+.kpi-card:nth-child(2),.table-card:nth-child(2),.menu-card:nth-child(2){animation-delay:30ms}
+.kpi-card:nth-child(3),.table-card:nth-child(3),.menu-card:nth-child(3){animation-delay:60ms}
+.kpi-card:nth-child(4),.table-card:nth-child(4),.menu-card:nth-child(4){animation-delay:90ms}
+.hero-card,.kpi-card:first-child{
+  position:relative;
+  overflow:hidden;
+}
+.hero-card::after,.kpi-card:first-child::after{
+  content:"";
+  position:absolute;
+  top:0;bottom:0;left:0;
+  width:44%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  animation:cpGlassSheen 7.2s cubic-bezier(.4,0,.2,1) infinite;
+}
+nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active svg{
+  animation:cpNavPop .34s cubic-bezier(.34,1.56,.64,1);
+}
+.cp-ripple-host{position:relative;overflow:hidden}
+.cp-ripple-dot{
+  position:absolute;
+  border-radius:999px;
+  background:currentColor;
+  pointer-events:none;
+  transform:scale(0);
+  animation:cpRippleOut .46s cubic-bezier(.22,1,.36,1) forwards;
+  z-index:2;
+}
+@media (prefers-reduced-motion:reduce){
+  .kpi-card,.hero-card,.stat-card,.table-card,.menu-card,.bill-card,.panel,.hero-card::after,.kpi-card:first-child::after,.cp-ripple-dot{
+    animation:none!important;
+  }
+}
+</style>
+<script id="cp-motion-js-v27">
+(function(){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('button,.btn,.table-card,.menu-card,.bill-card,.chip');
+    if (!el || el.disabled) return;
+    if (getComputedStyle(el).position === 'static') el.classList.add('cp-ripple-host');
+    const r = el.getBoundingClientRect();
+    const size = Math.max(r.width, r.height) * 0.6;
+    const dot = document.createElement('span');
+    dot.className = 'cp-ripple-dot';
+    dot.style.width = dot.style.height = size + 'px';
+    dot.style.left = (e.clientX - r.left - size / 2) + 'px';
+    dot.style.top = (e.clientY - r.top - size / 2) + 'px';
+    el.appendChild(dot);
+    setTimeout(() => dot.remove(), 500);
+  }, { passive: true });
+})();
+</script>
+
 </body>
 </html>

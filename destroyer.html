@@ -5981,4 +5981,98 @@ h1,h2,h3,.v19-hero-val,.v19-amt,.wb-amt,.v40-stat-v,.v33-split-v,#cp-splash-v38 
 }
 </style>
 
+<style id="cp-motion-v42">
+@keyframes cpCardSpring{
+  from{opacity:0;transform:translate3d(0,14px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes cpGlassSheen{
+  0%,68%{transform:translate3d(-140%,0,0) skewX(-20deg);opacity:0}
+  76%{opacity:.55}
+  92%,100%{transform:translate3d(240%,0,0) skewX(-20deg);opacity:0}
+}
+@keyframes cpNavPop{
+  0%{transform:scale(.82) translateY(2px)}
+  58%{transform:scale(1.12) translateY(-2px)}
+  100%{transform:scale(1) translateY(0)}
+}
+@keyframes cpBackdropIn{
+  from{opacity:0;backdrop-filter:blur(0px)}
+  to{opacity:1;backdrop-filter:blur(8px)}
+}
+@keyframes cpRippleOut{
+  from{transform:scale(0);opacity:.26}
+  to{transform:scale(2.8);opacity:0}
+}
+.v19-hero,.v18-group,.v40-stat{
+  animation:cpCardSpring .42s cubic-bezier(.22,1,.36,1) both;
+  will-change:transform,opacity;
+}
+.v19-hero{
+  position:relative;
+  overflow:hidden;
+}
+.v19-hero::after{
+  content:"";
+  position:absolute;
+  top:0;bottom:0;left:0;
+  width:46%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  animation:cpGlassSheen 6.8s cubic-bezier(.4,0,.2,1) infinite;
+}
+.wb-card{
+  animation:cpCardSpring .36s cubic-bezier(.22,1,.36,1) both;
+}
+.wb-card:nth-child(2){animation-delay:35ms}
+.wb-card:nth-child(3){animation-delay:70ms}
+.wb-card:nth-child(4){animation-delay:105ms}
+.wb-card:nth-child(5){animation-delay:140ms}
+.wb-card:nth-child(6){animation-delay:175ms}
+.wb-card:nth-child(n+7){animation-delay:200ms}
+.v18-group{animation-delay:40ms}
+.v40-stat:nth-child(2){animation-delay:75ms}
+nav button.active svg,nav button[aria-current="page"] svg,.bn-item.active svg,.tab-btn.active svg{
+  animation:cpNavPop .34s cubic-bezier(.34,1.56,.64,1);
+}
+.cp-ripple-host{position:relative;overflow:hidden}
+.cp-ripple-dot{
+  position:absolute;
+  border-radius:999px;
+  background:currentColor;
+  pointer-events:none;
+  transform:scale(0);
+  animation:cpRippleOut .48s cubic-bezier(.22,1,.36,1) forwards;
+  z-index:2;
+}
+.sheet-bg,.modal-bg,dialog::backdrop{
+  animation:cpBackdropIn .22s ease both;
+}
+@media (prefers-reduced-motion:reduce){
+  .v19-hero,.v18-group,.v40-stat,.wb-card,.v19-hero::after,.cp-ripple-dot,nav button.active svg{
+    animation:none!important;
+  }
+}
+</style>
+<script id="cp-motion-js-v42">
+(function(){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('button,.wb-card,.v18-item,.chip,.pill');
+    if (!el || el.disabled) return;
+    const cs = getComputedStyle(el);
+    if (cs.position === 'static') el.classList.add('cp-ripple-host');
+    const r = el.getBoundingClientRect();
+    const size = Math.max(r.width, r.height) * 0.65;
+    const dot = document.createElement('span');
+    dot.className = 'cp-ripple-dot';
+    dot.style.width = dot.style.height = size + 'px';
+    dot.style.left = (e.clientX - r.left - size / 2) + 'px';
+    dot.style.top = (e.clientY - r.top - size / 2) + 'px';
+    el.appendChild(dot);
+    setTimeout(() => dot.remove(), 520);
+  }, { passive: true });
+})();
+</script>
+
 </body></html>
