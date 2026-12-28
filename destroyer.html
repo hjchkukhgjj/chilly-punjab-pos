@@ -4370,4 +4370,720 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
 })();
 </script>
 
+<style id="cp-v33-suite-css">
+/* ===== v33: MINIMAL PRO FEATURES (EXACT POS LIGHT UI) ===== */
+.v33-split{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid rgba(16,18,16,.07);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12.5px;
+  font-weight:700;
+  color:#4b5563;
+  font-variant-numeric:tabular-nums;
+}
+.v33-split b{color:#101210;font-weight:800}
+.v33-delta-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:-.01em;
+}
+.v33-delta-pill.up{background:rgba(22,163,74,.10);color:#15803d}
+.v33-delta-pill.dn{background:rgba(220,38,38,.09);color:#b91c1c}
+.v33-delta-pill.flat{background:rgba(16,18,16,.05);color:#686d69}
+
+/* Bills top bar & compact 2-chip filter */
+.v33-bhead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:8px;
+}
+.v33-bhead h1,.v33-bhead .title{margin:0!important}
+.v33-sel-toggle{
+  background:#ffffff;
+  color:#101210;
+  border:1px solid rgba(16,18,16,.12);
+  border-radius:999px;
+  padding:7px 14px;
+  font-size:12.5px;
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 1px 4px rgba(16,18,16,.04);
+  transition:transform .12s ease,background .15s ease,color .15s ease;
+}
+.v33-sel-toggle:active{transform:scale(.95)}
+.v33-sel-toggle.on{background:#101210;color:#ffffff;border-color:#101210}
+
+.v33-chips{
+  display:inline-flex;
+  gap:8px;
+  margin:2px 0 10px;
+  flex-wrap:nowrap;
+}
+.v33-chip{
+  padding:7px 16px;
+  border-radius:999px;
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.10);
+  color:#4b5563;
+  font-size:12.5px;
+  font-weight:700;
+  cursor:pointer;
+  transition:transform .12s ease,background .15s ease,color .15s ease;
+}
+.v33-chip:active{transform:scale(.95)}
+.v33-chip.on{background:#101210;color:#ffffff;border-color:#101210}
+
+/* Selected state on white bill boxes */
+.wb-box{position:relative}
+.wb-box.v33-picked{
+  border-color:#101210!important;
+  box-shadow:0 0 0 2px #101210,0 10px 24px -16px rgba(16,18,16,.28)!important;
+}
+.v33-chk{
+  position:absolute;
+  top:12px;right:12px;
+  width:22px;height:22px;
+  border-radius:999px;
+  border:1.8px solid rgba(16,18,16,.22);
+  background:#ffffff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:900;color:#ffffff;
+  transition:all .14s ease;
+}
+.wb-box.v33-picked .v33-chk{
+  background:#101210;
+  border-color:#101210;
+}
+
+/* Floating multi-delete bar above bottom nav */
+.v33-bulk-bar{
+  position:fixed;
+  left:16px;right:16px;
+  bottom:92px;
+  max-width:440px;
+  margin:0 auto;
+  background:#101210;
+  color:#ffffff;
+  border-radius:999px;
+  padding:10px 10px 10px 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  box-shadow:0 16px 36px -10px rgba(0,0,0,.45);
+  z-index:950;
+  animation:cpSheetUp .22s cubic-bezier(.22,1,.36,1) both;
+}
+.v33-bulk-txt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.v33-bulk-btn{
+  background:#ffffff;
+  color:#101210;
+  border:0;
+  border-radius:999px;
+  padding:9px 16px;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+}
+.v33-bulk-btn:active{transform:scale(.96)}
+
+/* Pull-to-refresh pill */
+#v33-ptr{
+  position:fixed;
+  top:-56px;left:50%;
+  transform:translateX(-50%);
+  background:#101210;
+  color:#ffffff;
+  padding:8px 16px;
+  border-radius:999px;
+  font-size:12.5px;
+  font-weight:700;
+  z-index:990;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+  transition:top .18s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;
+}
+#v33-ptr.show{top:14px}
+
+/* Clean 4-Digit App PIN Lock Overlay */
+#v33-pin-ov{
+  position:fixed;
+  inset:0;
+  background:#f7f6f2;
+  z-index:99999;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  animation:cpFade .18s ease both;
+}
+.v33-pin-card{
+  width:100%;max-width:320px;
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.08);
+  border-radius:28px;
+  padding:28px 22px 24px;
+  text-align:center;
+  box-shadow:0 20px 50px -28px rgba(16,18,16,.22);
+}
+.v33-pin-title{font-size:20px;font-weight:800;color:#101210;letter-spacing:-.02em}
+.v33-pin-sub{font-size:13px;color:#686d69;margin-top:4px;min-height:18px}
+.v33-pin-dots{
+  display:flex;justify-content:center;gap:14px;margin:22px 0 24px;
+}
+.v33-pin-dot{
+  width:14px;height:14px;border-radius:999px;
+  border:2px solid rgba(16,18,16,.22);
+  background:transparent;
+  transition:all .14s ease;
+}
+.v33-pin-dot.fill{background:#101210;border-color:#101210;transform:scale(1.12)}
+.v33-pin-pad{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+}
+.v33-pin-key{
+  height:56px;border-radius:18px;
+  background:#f7f6f2;color:#101210;
+  border:1px solid rgba(16,18,16,.05);
+  font-size:20px;font-weight:800;
+  cursor:pointer;
+  transition:transform .1s ease,background .12s ease;
+}
+.v33-pin-key:active{transform:scale(.93);background:#e5e7eb}
+.v33-pin-key.ghost{background:transparent;border:0;font-size:14px;font-weight:700;color:#686d69}
+
+/* Monitor audit & PIN card */
+.v33-mod-card{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.08);
+  border-radius:22px;
+  padding:16px;
+  margin:14px 0;
+  box-shadow:0 2px 10px rgba(16,18,16,.03);
+}
+.v33-mod-card h3{margin:0 0 6px;font-size:15px;font-weight:800;color:#101210}
+.v33-mod-card p{margin:0 0 12px;font-size:12.5px;color:#686d69}
+.v33-audit-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid rgba(16,18,16,.06);
+  font-size:13px;
+}
+.v33-audit-row:last-child{border-bottom:0}
+.v33-audit-row b{color:#101210}
+.v33-audit-row span{color:#686d69;font-size:11.5px}
+</style>
+<script id="cp-v33-suite">
+/* ===== v33: HOME SPLIT/DELTA + BILLS CHIPS/MULTI-DELETE + PULL-TO-REFRESH + PIN LOCK + DELETED AUDIT LOG ===== */
+(()=>{
+  const PIN_KEY = 'cp_ops_pin_hash_v1';
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => {
+    const s = String(b?.status || '').toLowerCase();
+    return Boolean(b?.cancelled || s === 'cancelled' || s === 'voided' || s === 'refunded');
+  };
+  const sameDay = (dStr, offsetDays = 0) => {
+    if (!dStr) return false;
+    const d = new Date(dStr);
+    if (isNaN(d)) return false;
+    const ref = new Date();
+    ref.setDate(ref.getDate() + offsetDays);
+    return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+  const payBucket = b => {
+    const m = String(b?.payMethod || b?.paymentMethod || b?.pay || '').toLowerCase();
+    if (m.includes('upi') || m.includes('gpay') || m.includes('phonepe') || m.includes('paytm') || m.includes('qr')) return 'upi';
+    if (m.includes('card') || m.includes('online')) return 'other';
+    return 'cash';
+  };
+
+  async function requireUid(){
+    if (!db) throw new Error('Supabase connected nahi hai.');
+    const { data, error } = await db.auth.getSession();
+    if (error || !data?.session?.user) throw new Error('Pehle More → Connection se Login karein.');
+    return { uid: data.session.user.id };
+  }
+
+  async function sha256(txt){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cp_ops_v33|' + txt));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* ---- 1. HOME: Cash vs UPI mini split + Today vs Yesterday ₹ delta ---- */
+  const baseOverview = PAGES.Overview;
+  PAGES.Overview = v => {
+    baseOverview(v);
+    const hero = v.querySelector('.v19-hero');
+    if (!hero) return;
+    const bills = getRaw()
+      .filter(r => r.kind === 'bill' && r.data && !isCanc(r.data))
+      .map(r => r.data);
+    if (!bills.length) return;
+
+    const todayBills = bills.filter(b => sameDay(b.date, 0));
+    const yestBills = bills.filter(b => sameDay(b.date, -1));
+    const tSum = todayBills.reduce((s, b) => s + amt(b), 0);
+    const ySum = yestBills.reduce((s, b) => s + amt(b), 0);
+    const diff = tSum - ySum;
+    const cashSum = todayBills.filter(b => payBucket(b) === 'cash').reduce((s, b) => s + amt(b), 0);
+    const upiSum = todayBills.filter(b => payBucket(b) === 'upi').reduce((s, b) => s + amt(b), 0);
+
+    const oldSplit = hero.querySelector('.v33-split');
+    if (oldSplit) oldSplit.remove();
+
+    const row = document.createElement('div');
+    row.className = 'v33-split';
+    const dCls = diff > 0 ? 'up' : (diff < 0 ? 'dn' : 'flat');
+    const dTxt = yestBills.length
+      ? `${diff >= 0 ? '↑ +' : '↓ -'}${inr(Math.abs(diff))} vs yest`
+      : 'First day today';
+    row.innerHTML = `
+      <span>Cash <b>${inr(cashSum)}</b> · UPI <b>${inr(upiSum)}</b></span>
+      <span class="v33-delta-pill ${dCls}">${dTxt}</span>
+    `;
+    hero.appendChild(row);
+  };
+
+  /* ---- 2. BILLS: All/Today compact chips + Long-Press / Toggle Multi-Select Delete ---- */
+  let chipMode = 'all';
+  let searchQ = '';
+  let selectMode = false;
+  const picked = new Set();
+
+  function removeBulkBar(){
+    const old = document.getElementById('v33-bulk-bar');
+    if (old) old.remove();
+  }
+
+  function showConfirmSheet(entries, onDone){
+    const old = document.getElementById('td-confirm');
+    if (old) old.remove();
+    const totalAmt = entries.reduce((s, e) => s + amt(e.data), 0);
+    const isOne = entries.length === 1;
+    const title = isOne ? `Bill #${String(entries[0].data.number ?? entries[0].rowId)}` : `Delete ${entries.length} Bills`;
+
+    const ov = document.createElement('div');
+    ov.id = 'td-confirm';
+    ov.className = 'td-overlay';
+    const sh = document.createElement('div');
+    sh.className = 'td-sheet';
+    sh.innerHTML = `<h3>${title}</h3><div class="td-sheet-amt">${inr(totalAmt)}</div>`;
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'td-del';
+    delBtn.style.cssText = 'width:100%;min-height:50px;border-radius:16px;background:#101210!important;color:#fff!important;border:0!important;font-size:15px;font-weight:800;margin-bottom:8px;cursor:pointer';
+    delBtn.textContent = isOne ? 'Delete' : `Delete ${entries.length} Bills`;
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'td-cancel';
+    cancelBtn.textContent = 'Cancel';
+
+    delBtn.onclick = async () => {
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting...';
+      try {
+        const { uid } = await requireUid();
+        const billIds = entries.map(e => e.rowId);
+        const ledgerIds = getRaw()
+          .filter(r => r.kind === 'ledger' && r.data && billIds.includes(String(r.data.ref)))
+          .map(r => String(r.id));
+        if (ledgerIds.length) {
+          await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'ledger').in('id', ledgerIds);
+        }
+        const { error } = await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'bill').in('id', billIds);
+        if (error) throw error;
+        const { data: chk, error: ve } = await db.from('pos_records')
+          .select('id').eq('user_id', uid).eq('kind', 'bill').in('id', billIds);
+        if (ve) throw ve;
+        if (chk && chk.length) throw new Error(`${chk.length} bill delete blocked by RLS`);
+
+        ov.remove();
+        await loadAll();
+        if (isOne) {
+          say(`Bill #${entries[0].data.number ?? entries[0].rowId} (${inr(totalAmt)}) deleted`);
+        } else {
+          say(`${entries.length} bills (${inr(totalAmt)}) deleted`);
+        }
+        onDone && onDone();
+      } catch (e) {
+        delBtn.disabled = false;
+        delBtn.textContent = isOne ? 'Delete' : `Delete ${entries.length} Bills`;
+        say('Error: ' + (e.message || e));
+      }
+    };
+    cancelBtn.onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    sh.append(delBtn, cancelBtn);
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  function renderV33Bills(v){
+    removeBulkBar();
+    const raw = getRaw();
+    const bh = document.createElement('div');
+    bh.className = 'v33-bhead';
+    bh.append(head('Bills', ''));
+    const selBtn = document.createElement('button');
+    selBtn.type = 'button';
+    selBtn.className = 'v33-sel-toggle' + (selectMode ? ' on' : '');
+    selBtn.textContent = selectMode ? 'Done' : 'Select';
+    selBtn.onclick = () => {
+      selectMode = !selectMode;
+      if (!selectMode) picked.clear();
+      draw();
+    };
+    if (raw.length) bh.append(selBtn);
+    v.append(bh);
+
+    if (!raw.length) {
+      v.append(card(btn('Sync Bills', () => loadAll().then(draw).catch(e => say(e.message)), 'k wide')));
+      return;
+    }
+
+    const chips = document.createElement('div');
+    chips.className = 'v33-chips';
+    [['all', 'All'], ['today', 'Today']].forEach(([k, lbl]) => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'v33-chip' + (chipMode === k ? ' on' : '');
+      c.textContent = lbl;
+      c.onclick = () => { chipMode = k; paint(); [...chips.children].forEach((x, idx) => x.classList.toggle('on', (idx === 0 ? 'all' : 'today') === chipMode)); };
+      chips.append(c);
+    });
+    v.append(chips);
+
+    const tb = el('div', null, 'v11-toolbar');
+    const qIn = document.createElement('input');
+    qIn.type = 'search'; qIn.placeholder = 'Search Bill #'; qIn.value = searchQ;
+    tb.append(qIn);
+    v.append(tb);
+
+    const grid = el('div', null, 'wb-grid');
+    v.append(grid);
+
+    const all = raw
+      .filter(r => r.kind === 'bill' && r.data && r.data.id != null)
+      .map(r => ({ rowId: String(r.id), data: r.data }))
+      .sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0));
+
+    function updateBulkBar(){
+      removeBulkBar();
+      if (!selectMode || !picked.size) return;
+      const chosen = all.filter(e => picked.has(e.rowId));
+      if (!chosen.length) return;
+      const sum = chosen.reduce((s, e) => s + amt(e.data), 0);
+      const bar = document.createElement('div');
+      bar.id = 'v33-bulk-bar';
+      bar.className = 'v33-bulk-bar';
+      bar.innerHTML = `<span class="v33-bulk-txt">${chosen.length} selected · ${inr(sum)}</span>`;
+      const goDel = document.createElement('button');
+      goDel.type = 'button';
+      goDel.className = 'v33-bulk-btn';
+      goDel.textContent = 'Delete';
+      goDel.onclick = () => showConfirmSheet(chosen, () => {
+        picked.clear();
+        selectMode = false;
+        removeBulkBar();
+        draw();
+      });
+      bar.append(goDel);
+      document.body.append(bar);
+    }
+
+    function paint(){
+      grid.innerHTML = '';
+      const q = searchQ.trim().toLowerCase();
+      const list = all.filter(e => {
+        const b = e.data;
+        if (chipMode === 'today' && !sameDay(b.date, 0)) return false;
+        if (q) {
+          const hay = `${b.number ?? ''} ${b.id ?? ''} ${b.customerName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!list.length) {
+        grid.style.gridTemplateColumns = '1fr';
+        grid.append(none('No bills'));
+        updateBulkBar();
+        return;
+      }
+      grid.style.gridTemplateColumns = '1fr 1fr';
+      list.slice(0, 120).forEach(entry => {
+        const b = entry.data;
+        const box = el('div', null, 'wb-box' + (picked.has(entry.rowId) ? ' v33-picked' : ''));
+        box.innerHTML = `<div class="wb-num">Bill #${String(b.number ?? entry.rowId)}</div><div class="wb-amt">${inr(amt(b))}</div>` +
+          (selectMode ? `<span class="v33-chk">${picked.has(entry.rowId) ? '✓' : ''}</span>` : '');
+
+        let lpTimer = null;
+        let lpFired = false;
+        const startLP = () => {
+          lpFired = false;
+          lpTimer = setTimeout(() => {
+            lpFired = true;
+            selectMode = true;
+            picked.add(entry.rowId);
+            if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+            draw();
+          }, 420);
+        };
+        const cancelLP = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+        box.addEventListener('touchstart', startLP, { passive: true });
+        box.addEventListener('touchend', cancelLP);
+        box.addEventListener('touchmove', cancelLP);
+        box.addEventListener('mousedown', startLP);
+        box.addEventListener('mouseup', cancelLP);
+        box.addEventListener('mouseleave', cancelLP);
+
+        box.onclick = () => {
+          if (lpFired) { lpFired = false; return; }
+          if (selectMode) {
+            if (picked.has(entry.rowId)) picked.delete(entry.rowId);
+            else picked.add(entry.rowId);
+            paint();
+          } else {
+            showConfirmSheet([entry], () => draw());
+          }
+        };
+        grid.append(box);
+      });
+      updateBulkBar();
+    }
+
+    qIn.oninput = () => { searchQ = qIn.value; paint(); };
+    paint();
+  }
+
+  PAGES.BillRecords = renderV33Bills;
+  PAGES.Bills = renderV33Bills;
+  PAGES.Deletion = renderV33Bills;
+
+  /* Hide bulk bar when switching away from Bills */
+  const origGo = window.go;
+  if (typeof origGo === 'function') {
+    window.go = p => {
+      if (p !== 'BillRecords' && p !== 'Bills') {
+        selectMode = false;
+        picked.clear();
+        removeBulkBar();
+      }
+      return origGo(p);
+    };
+  }
+
+  /* ---- 3. PULL-TO-REFRESH ---- */
+  const ptr = document.createElement('div');
+  ptr.id = 'v33-ptr';
+  ptr.textContent = '↓ Release to refresh';
+  if (document.body) document.body.append(ptr);
+  else document.addEventListener('DOMContentLoaded', () => document.body.append(ptr));
+
+  let ptrStartY = 0, ptrReady = false, ptrBusy = false;
+  window.addEventListener('touchstart', e => {
+    if (ptrBusy || window.scrollY > 4) return;
+    ptrStartY = e.touches[0]?.clientY || 0;
+    ptrReady = false;
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (ptrBusy || !ptrStartY || window.scrollY > 4) return;
+    const dy = (e.touches[0]?.clientY || 0) - ptrStartY;
+    if (dy > 75) {
+      ptr.textContent = '↓ Release to refresh';
+      ptr.classList.add('show');
+      ptrReady = true;
+    } else if (dy < 35) {
+      ptr.classList.remove('show');
+      ptrReady = false;
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', async () => {
+    if (ptrReady && !ptrBusy && typeof loadAll === 'function') {
+      ptrBusy = true;
+      ptr.textContent = '↻ Refreshing...';
+      try {
+        await loadAll();
+        say('Synced!');
+        if (typeof draw === 'function') draw();
+      } catch (e) {
+        say('Refresh failed');
+      }
+      setTimeout(() => { ptr.classList.remove('show'); ptrBusy = false; }, 350);
+    } else {
+      ptr.classList.remove('show');
+    }
+    ptrStartY = 0; ptrReady = false;
+  });
+
+  /* ---- 4. 4-DIGIT APP PIN LOCK (SHA-256) ---- */
+  function openPinModal(mode, onSuccess){
+    const old = document.getElementById('v33-pin-ov');
+    if (old) old.remove();
+    let pin = '';
+    let firstPin = '';
+    let stage = mode === 'set' ? 'new' : 'unlock';
+
+    const ov = document.createElement('div');
+    ov.id = 'v33-pin-ov';
+    const cardEl = document.createElement('div');
+    cardEl.className = 'v33-pin-card';
+    const tEl = document.createElement('div');
+    tEl.className = 'v33-pin-title';
+    const sEl = document.createElement('div');
+    sEl.className = 'v33-pin-sub';
+    const dotsEl = document.createElement('div');
+    dotsEl.className = 'v33-pin-dots';
+    const dots = [0,1,2,3].map(() => {
+      const d = document.createElement('span');
+      d.className = 'v33-pin-dot';
+      dotsEl.append(d);
+      return d;
+    });
+    const pad = document.createElement('div');
+    pad.className = 'v33-pin-pad';
+
+    function paintHeader(){
+      if (stage === 'unlock') { tEl.textContent = 'Enter Owner PIN'; sEl.textContent = '4-digit lock'; }
+      else if (stage === 'new') { tEl.textContent = 'Set 4-Digit PIN'; sEl.textContent = 'Protects bill deletion'; }
+      else { tEl.textContent = 'Confirm PIN'; sEl.textContent = 'Re-enter your 4 digits'; }
+      dots.forEach((d, i) => d.classList.toggle('fill', i < pin.length));
+    }
+
+    async function handleComplete(){
+      if (stage === 'unlock') {
+        const stored = localStorage.getItem(PIN_KEY);
+        const h = await sha256(pin);
+        if (h === stored) { ov.remove(); onSuccess && onSuccess(); }
+        else { pin = ''; sEl.textContent = 'Wrong PIN — try again'; dots.forEach(d => d.classList.remove('fill')); }
+      } else if (stage === 'new') {
+        firstPin = pin; pin = ''; stage = 'confirm'; paintHeader();
+      } else if (stage === 'confirm') {
+        if (pin === firstPin) {
+          localStorage.setItem(PIN_KEY, await sha256(pin));
+          ov.remove();
+          say('PIN Lock enabled');
+          onSuccess && onSuccess();
+        } else {
+          pin = ''; firstPin = ''; stage = 'new';
+          paintHeader();
+          sEl.textContent = 'PINs did not match';
+        }
+      }
+    }
+
+    ['1','2','3','4','5','6','7','8','9', mode === 'set' ? 'Cancel' : '', '0', '⌫'].forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v33-pin-key' + (k === '' || k === 'Cancel' || k === '⌫' ? ' ghost' : '');
+      b.textContent = k;
+      b.onclick = () => {
+        if (k === '') return;
+        if (k === 'Cancel') { ov.remove(); return; }
+        if (k === '⌫') { pin = pin.slice(0, -1); paintHeader(); return; }
+        if (pin.length >= 4) return;
+        pin += k;
+        dots.forEach((d, i) => d.classList.toggle('fill', i < pin.length));
+        if (pin.length === 4) setTimeout(handleComplete, 80);
+      };
+      pad.append(b);
+    });
+
+    cardEl.append(tEl, sEl, dotsEl, pad);
+    ov.append(cardEl);
+    document.body.append(ov);
+    paintHeader();
+  }
+
+  /* Trigger PIN lock automatically on boot if configured */
+  if (localStorage.getItem(PIN_KEY)) {
+    const lockBoot = () => { if (localStorage.getItem(PIN_KEY)) openPinModal('unlock'); };
+    if (document.body) lockBoot();
+    else document.addEventListener('DOMContentLoaded', lockBoot);
+  }
+
+  /* ---- 5. MONITOR & SECURITY: PIN Lock Controls + Read-Only Deleted Bills Audit Log ---- */
+  const baseMonitor = PAGES.Monitor;
+  PAGES.Monitor = v => {
+    baseMonitor(v);
+
+    /* App PIN Lock card */
+    const hasPin = Boolean(localStorage.getItem(PIN_KEY));
+    const pinCard = document.createElement('div');
+    pinCard.className = 'v33-mod-card';
+    pinCard.innerHTML = `<h3>App PIN Lock</h3><p>${hasPin ? 'Enabled — 4-digit PIN required on open.' : 'Off — add a 4-digit PIN so staff cannot delete bills.'}</p>`;
+    const pinBtn = btn(hasPin ? 'Change PIN' : 'Set 4-Digit PIN', () => openPinModal('set', () => draw()), 'k wide');
+    pinCard.append(pinBtn);
+    if (hasPin) {
+      const rmBtn = btn('Remove PIN', () => {
+        openPinModal('unlock', () => {
+          localStorage.removeItem(PIN_KEY);
+          say('PIN Lock removed');
+          draw();
+        });
+      }, 'wide');
+      rmBtn.style.marginTop = '8px';
+      pinCard.append(rmBtn);
+    }
+    v.append(pinCard);
+
+    /* Read-only Deleted Bills Log from pos_records_audit */
+    const audCard = document.createElement('div');
+    audCard.className = 'v33-mod-card';
+    audCard.innerHTML = '<h3>Deleted Bills Log</h3><p>Read-only history from Supabase <code>pos_records_audit</code>.</p>';
+    const listBox = document.createElement('div');
+    const loadAudBtn = btn('Load Deleted Bills', async () => {
+      loadAudBtn.disabled = true;
+      loadAudBtn.textContent = 'Loading...';
+      listBox.innerHTML = '';
+      try {
+        if (!db) throw new Error('Supabase not connected');
+        const { data, error } = await db
+          .from('pos_records_audit')
+          .select('*')
+          .order('changed_at', { ascending: false })
+          .limit(30);
+        if (error) throw error;
+        const rows = (data || []).filter(r => {
+          const op = String(r.op || r.operation || r.action || '').toUpperCase();
+          const kind = String(r.kind || r.old_data?.kind || r.old_row?.kind || '').toLowerCase();
+          return op.includes('DEL') && (!kind || kind === 'bill');
+        });
+        if (!rows.length) {
+          listBox.innerHTML = '<p style="margin:8px 0 0">No deleted bill entries found.</p>';
+        } else {
+          rows.forEach(r => {
+            const oldObj = r.old_data || r.old_row || r.record_data || {};
+            const d = oldObj.data || oldObj;
+            const num = d.number ?? r.record_id ?? r.row_id ?? '—';
+            const total = d.total ?? d.grandTotal ?? '';
+            const ts = r.changed_at || r.created_at || '';
+            const rowEl = document.createElement('div');
+            rowEl.className = 'v33-audit-row';
+            rowEl.innerHTML = `<b>Bill #${String(num)} ${total !== '' ? '· ' + inr(Number(total) || 0) : ''}</b><span>${ts ? new Date(ts).toLocaleString('en-IN') : ''}</span>`;
+            listBox.append(rowEl);
+          });
+        }
+      } catch (e) {
+        listBox.innerHTML = `<p style="margin:8px 0 0;color:#b91c1c">${String(e.message || e)}</p>`;
+      }
+      loadAudBtn.disabled = false;
+      loadAudBtn.textContent = 'Refresh Deleted Bills';
+    }, 'wide');
+    audCard.append(loadAudBtn, listBox);
+    v.append(audCard);
+  };
+})();
+</script>
+
 </body></html>
