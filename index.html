@@ -11892,16 +11892,17 @@ html[data-theme="dark"] .v37-search{
   position:absolute;left:12px;top:11px;
   width:16px;height:16px;color:#8a928c;pointer-events:none;
 }
-.v37-group{margin-bottom:14px}
+.v37-group{margin-bottom:4px}
 .v37-glabel{
-  font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--muted,#6b7280);
-  margin:0 0 6px 6px;
+  font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;
+  color:var(--muted,#8a928c);
+  margin:22px 8px 8px;
 }
 .v37-card{
   background:var(--card,#ffffff);
   border:1px solid rgba(16,18,16,.065);
   border-radius:20px;
+  padding:2px 16px;
   overflow:hidden;
   box-shadow:0 1px 2px rgba(16,18,16,.03),0 10px 26px -16px rgba(16,18,16,.10);
 }
@@ -11910,49 +11911,49 @@ html[data-theme="dark"] .v37-card{
   box-shadow:0 10px 26px -16px rgba(0,0,0,.6);
 }
 .v37-row{
-  width:100%;display:flex;align-items:center;gap:12px;
-  padding:11px 14px;
+  width:100%;min-height:62px;display:flex;align-items:center;gap:14px;
+  padding:8px 0;
   background:transparent;border:0;
-  border-bottom:1px solid rgba(16,18,16,.055);
+  border-bottom:.5px solid var(--glass-border,rgba(16,18,16,.08));
   text-align:left;cursor:pointer;
   color:var(--text,#101210);
-  transition:background .12s ease,transform .12s ease;
+  transition:opacity .12s ease,transform .12s ease;
 }
 html[data-theme="dark"] .v37-row{
-  border-bottom-color:rgba(255,255,255,.06);
+  border-bottom-color:rgba(255,255,255,.08);
   color:#f3f4f6;
 }
 .v37-row:last-child{border-bottom:0}
-.v37-row:active{background:rgba(16,18,16,.04);transform:scale(.992)}
-html[data-theme="dark"] .v37-row:active{background:rgba(255,255,255,.05)}
-.v37-ico{
-  width:34px;height:34px;border-radius:10px;flex:0 0 34px;
+.v37-row:active{opacity:.75;transform:scale(.992)}
+.v37-ico,
+.v37-ico.blue,.v37-ico.green,.v37-ico.amber,.v37-ico.purple,.v37-ico.rose,.v37-ico.slate{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
   display:inline-flex;align-items:center;justify-content:center;
+  background:var(--accent-soft,rgba(22,138,64,.10));
+  color:#168a40;
 }
-.v37-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.v37-ico.blue{background:#eff6ff;color:#2563eb}
-.v37-ico.green{background:#ecfdf3;color:#16a34a}
-.v37-ico.amber{background:#fffbeb;color:#d97706}
-.v37-ico.purple{background:#f5f3ff;color:#7c3aed}
-.v37-ico.rose{background:#fff1f2;color:#e11d48}
-.v37-ico.slate{background:#f3f4f6;color:#374151}
-html[data-theme="dark"] .v37-ico.blue{background:rgba(37,99,235,.16);color:#60a5fa}
-html[data-theme="dark"] .v37-ico.green{background:rgba(22,163,74,.16);color:#4ade80}
-html[data-theme="dark"] .v37-ico.amber{background:rgba(217,119,6,.16);color:#fbbf24}
-html[data-theme="dark"] .v37-ico.purple{background:rgba(124,58,237,.16);color:#a78bfa}
-html[data-theme="dark"] .v37-ico.rose{background:rgba(225,29,72,.16);color:#fb7185}
-html[data-theme="dark"] .v37-ico.slate{background:rgba(156,163,175,.14);color:#d1d5db}
+.v37-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="dark"] .v37-ico,
+html[data-theme="dark"] .v37-ico.blue,
+html[data-theme="dark"] .v37-ico.green,
+html[data-theme="dark"] .v37-ico.amber,
+html[data-theme="dark"] .v37-ico.purple,
+html[data-theme="dark"] .v37-ico.rose,
+html[data-theme="dark"] .v37-ico.slate{
+  background:rgba(22,138,64,.16);
+  color:#22c55e;
+}
 .v37-txt{flex:1 1 auto;min-width:0}
 .v37-t{
-  font-size:14px;font-weight:700;letter-spacing:-.01em;
+  font-size:16px;font-weight:600;letter-spacing:-.01em;
   line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .v37-s{
-  font-size:11.5px;font-weight:500;color:var(--muted,#6b7280);
-  margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:12.5px;font-weight:400;color:var(--muted,#8a928c);
+  margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .v37-chev{
-  color:#9ca3af;font-size:18px;font-weight:600;line-height:1;flex:0 0 auto;
+  color:var(--muted,#8a928c);font-size:22px;font-weight:400;line-height:1;flex:0 0 auto;margin-left:auto;
 }
 .v37-empty{
   text-align:center;font-size:12.5px;color:var(--muted,#6b7280);
