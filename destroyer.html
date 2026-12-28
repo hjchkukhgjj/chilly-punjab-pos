@@ -4078,15 +4078,77 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
   color:#101210!important;
 }
 
-/* More menu mint-green rounded icon rows (mirrors POS More screen) */
+/* More tab cards mirror Home tab pure white cards */
+.v18-group-lbl{
+  font-size:12px!important;
+  font-weight:700!important;
+  letter-spacing:.06em!important;
+  text-transform:uppercase!important;
+  color:#686d69!important;
+  margin:18px 6px 8px!important;
+}
+[data-t=dark] .v18-group-lbl{color:#8f96a3!important}
+.v18-group{
+  background:#ffffff!important;
+  border:1px solid rgba(16,18,16,.08)!important;
+  border-radius:22px!important;
+  padding:4px 0!important;
+  overflow:hidden!important;
+  box-shadow:0 2px 10px rgba(16,18,16,.035),0 14px 30px -22px rgba(16,18,16,.14)!important;
+  animation:cpRise .36s cubic-bezier(.22,1,.36,1) both;
+}
+[data-t=dark] .v18-group{
+  background:#12151a!important;
+  border-color:rgba(255,255,255,.09)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 16px 34px -20px rgba(0,0,0,.9)!important;
+}
+.v18-item{
+  width:100%!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  padding:14px 16px!important;
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid rgba(16,18,16,.055)!important;
+  color:#101210!important;
+  font-size:15px!important;
+  font-weight:700!important;
+  text-align:left!important;
+  cursor:pointer!important;
+  transition:transform .14s cubic-bezier(.22,1,.36,1),background .15s ease;
+}
+.v18-item:last-child{border-bottom:0!important}
+.v18-item:active{transform:scale(.98);background:rgba(16,18,16,.03)!important}
+[data-t=dark] .v18-item{
+  color:#f3f4f6!important;
+  border-bottom-color:rgba(255,255,255,.07)!important;
+}
+.v18-item-sub{
+  display:block!important;
+  font-size:12.5px!important;
+  font-weight:500!important;
+  color:#686d69!important;
+  margin-top:2px!important;
+}
+[data-t=dark] .v18-item-sub{color:#8f96a3!important}
+.v18-item-chev{
+  margin-left:auto!important;
+  color:#9ca3af!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+.v18-item.danger .cp-m-ico{
+  background:rgba(220,38,38,.10)!important;
+  color:#dc2626!important;
+}
 .cp-m-ico{
-  width:38px;height:38px;
-  border-radius:12px;
+  width:40px;height:40px;
+  border-radius:13px;
   background:rgba(22,163,74,.10);
   color:#16a34a;
   display:inline-flex;align-items:center;justify-content:center;
   flex-shrink:0;
-  margin-right:12px;
 }
 [data-t=dark] .cp-m-ico{
   background:rgba(34,197,94,.14);
@@ -4095,7 +4157,7 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
 .cp-m-row{
   display:flex!important;
   align-items:center!important;
-  gap:0!important;
+  gap:12px!important;
   padding:13px 16px!important;
   border-radius:18px!important;
   transition:transform .14s cubic-bezier(.22,1,.36,1),background .15s ease;
@@ -4158,20 +4220,24 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
     return ICONS[5].svg;
   }
   function decorateMore(){
-    document.querySelectorAll('.m-row, .more-row, .v21-row, .v19-mrow').forEach(row => {
+    document.querySelectorAll('.v18-item, .m-row, .more-row, .v21-row, .v19-mrow').forEach(row => {
       if (row.dataset.cpV29) return;
       row.dataset.cpV29 = '1';
-      row.classList.add('cp-m-row');
-      const wrap = document.createElement('span');
-      wrap.className = 'cp-m-txt';
-      while (row.firstChild) wrap.append(row.firstChild);
       const ico = document.createElement('span');
       ico.className = 'cp-m-ico';
-      ico.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pickIcon(wrap.textContent)}</svg>`;
-      const chev = document.createElement('span');
-      chev.className = 'cp-m-chev';
-      chev.textContent = '›';
-      row.append(ico, wrap, chev);
+      ico.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pickIcon(row.textContent)}</svg>`;
+      if (row.classList.contains('v18-item')) {
+        row.insertBefore(ico, row.firstChild);
+      } else {
+        row.classList.add('cp-m-row');
+        const wrap = document.createElement('span');
+        wrap.className = 'cp-m-txt';
+        while (row.firstChild) wrap.append(row.firstChild);
+        const chev = document.createElement('span');
+        chev.className = 'cp-m-chev';
+        chev.textContent = '›';
+        row.append(ico, wrap, chev);
+      }
     });
   }
   const obs = new MutationObserver(() => decorateMore());
