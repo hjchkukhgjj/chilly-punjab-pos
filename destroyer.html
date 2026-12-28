@@ -6400,28 +6400,35 @@ html,body{
   overflow-x:hidden!important;
 }
 /* Bills header: keep title left & compact pill Select button right */
-.wb-head,.v33-head,.bh{
+.v33-bhead,.wb-head,.v33-head,.bh{
   display:flex!important;
   align-items:center!important;
   justify-content:space-between!important;
   gap:12px!important;
   width:100%!important;
+  max-width:100%!important;
   box-sizing:border-box!important;
 }
-.v33-sel-toggle{
+.v33-bhead h1,.v33-bhead header,.v33-bhead .title{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+}
+#v .v33-sel-toggle,.v33-sel-toggle{
   width:auto!important;
   min-width:0!important;
+  max-width:none!important;
   flex:0 0 auto!important;
-  padding:9px 18px!important;
+  padding:8px 18px!important;
   margin:0!important;
   border-radius:999px!important;
-  font-size:13.5px!important;
+  font-size:13px!important;
   font-weight:700!important;
   line-height:1.1!important;
   white-space:nowrap!important;
 }
 /* Filter chips row: wrap cleanly inside viewport instead of overflowing horizontally */
-.v33-chips{
+#v .v33-chips,.v33-chips{
   display:flex!important;
   flex-wrap:wrap!important;
   align-items:center!important;
@@ -6430,14 +6437,15 @@ html,body{
   max-width:100%!important;
   box-sizing:border-box!important;
   overflow:visible!important;
+  margin:6px 0 10px!important;
 }
-.v33-chip,.v40-pay-chip,.v38-fresh{
+#v .v33-chip,#v .v40-pay-chip,#v .v38-fresh{
   flex:0 0 auto!important;
   width:auto!important;
   max-width:100%!important;
   white-space:nowrap!important;
 }
-.v34-date-in{
+#v .v34-date-in,.v34-date-in{
   flex:0 0 auto!important;
   width:auto!important;
   max-width:155px!important;
@@ -6445,24 +6453,32 @@ html,body{
   box-sizing:border-box!important;
 }
 /* Search input: full clean width */
-.v11-toolbar{
+#v .v11-toolbar,.v11-toolbar{
   display:block!important;
   width:100%!important;
   max-width:100%!important;
   box-sizing:border-box!important;
+  margin:8px 0 12px!important;
 }
-.v11-toolbar input{
+#v .v11-toolbar input,.v11-toolbar input{
   display:block!important;
   width:100%!important;
   max-width:100%!important;
   min-width:0!important;
   box-sizing:border-box!important;
 }
-/* Empty state card: clean centered full-width card */
-.wb-grid{
+/* Empty state card: span full width across both grid columns */
+#v .wb-grid,.wb-grid{
   width:100%!important;
   max-width:100%!important;
   box-sizing:border-box!important;
+}
+#v .wb-grid > :not(.wb-box){
+  grid-column:1 / -1!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  padding:22px 16px!important;
 }
 /* Bottom nav: always locked to viewport width so Home / Bills / More never clip */
 nav{
