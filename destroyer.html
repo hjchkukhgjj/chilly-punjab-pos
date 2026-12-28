@@ -5430,70 +5430,11 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
   PAGES.Bills = PAGES.BillRecords;
   PAGES.Deletion = PAGES.BillRecords;
 
-  /* ---- 6. BACKGROUND AUTO-LOCK PIN (60 SECONDS AWAY) ---- */
-  let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      hiddenAt = Date.now();
-    } else if (hiddenAt && localStorage.getItem(PIN_KEY) && Date.now() - hiddenAt > 60000) {
-      location.reload();
-    }
-  });
+  /* ---- 6. NO AUTO-RELOAD (MANUAL SYNC ONLY) ---- */
 })();
 </script>
 
-<script id="cp-autosync-v36">
-/* ===== v47: CALM SMART SYNC (60s poll, only redraws when bill data actually changes) ===== */
-(()=>{
-  let syncing = false;
-  let lastSig = '';
-  let lastRunTs = 0;
-  function makeSig(rows){
-    const bills = rows.filter(r => r.kind === 'bill');
-    let sum = 0, topId = '';
-    for (const r of bills) {
-      sum += Number(r.data?.total ?? r.data?.grandTotal ?? 0) || 0;
-      const id = String(r.id || '');
-      if (id > topId) topId = id;
-    }
-    return `${bills.length}:${topId}:${Math.round(sum)}`;
-  }
-  async function autoSync(forceDraw){
-    const now = Date.now();
-    if (syncing || document.hidden || !db || typeof loadAll !== 'function') return;
-    if (!forceDraw && now - lastRunTs < 15000) return;
-    // Skip if user is typing, in a modal/confirm sheet, or multi-select mode
-    const ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
-    if (document.getElementById('td-confirm') || document.getElementById('v33-bulk-bar')) return;
-    syncing = true;
-    lastRunTs = now;
-    try {
-      const s = await db.auth.getSession();
-      if (!s?.data?.session?.user) { syncing = false; return; }
-      const res = await loadAll();
-      if (res && Array.isArray(res.data)) {
-        const sig = makeSig(res.data);
-        const changed = lastSig !== '' && sig !== lastSig;
-        lastSig = sig;
-        if (forceDraw || changed) {
-          if (changed && typeof say === 'function') {
-            const cnt = res.data.filter(r => r.kind === 'bill').length;
-            say('Live updated — ' + cnt + ' bills');
-          }
-          if (typeof draw === 'function' && (tab === 'Overview' || tab === 'BillRecords' || tab === 'Bills')) draw();
-        }
-      }
-    } catch (e) {}
-    syncing = false;
-  }
-  setInterval(() => autoSync(false), 60000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) autoSync(false);
-  });
-  window.addEventListener('focus', () => autoSync(false));
-})();
-</script>
+<!-- v48: Automatic background refresh completely removed (use Pull-to-Refresh or Sync button). -->
 
 <style id="cp-polish-v38-css">
 /* ===== v38: APPLE-LEVEL POLISH & NATIVE MICRO-EXPERIENCE ===== */
