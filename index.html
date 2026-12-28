@@ -12254,5 +12254,52 @@ html[data-theme="dark"] .v39-no-res{
 })();
 </script>
 
+<style id="cp-more-green-v46">
+/* ===== v46: MATCH REMAINING MORE CARDS WITH EMERALD-GREEN SVG ICON BADGES ===== */
+.v46-gico{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--accent-soft,rgba(22,138,64,.10));
+  color:#168a40;
+  margin-right:14px;
+}
+.v46-gico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="dark"] .v46-gico{
+  background:rgba(22,138,64,.16);
+  color:#22c55e;
+}
+.v46-row-fix{
+  justify-content:flex-start!important;
+}
+.v46-row-fix > div:first-of-type{
+  flex:1 1 auto;min-width:0;
+}
+</style>
+<script id="cp-more-green-v46-js">
+(()=>{
+  const MAP = [
+    ['openAuditLog()',          '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'],
+    ['openOnlineSyncSettings()','<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'],
+    ['openAISettings()',        '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>']
+  ];
+  function apply(){
+    const more = document.getElementById('screen-more');
+    if (!more) return;
+    MAP.forEach(([fn, svg]) => {
+      const btn = more.querySelector(`button[onclick*="${fn}"]`);
+      if (!btn || btn.querySelector('.v46-gico')) return;
+      const ico = document.createElement('span');
+      ico.className = 'v46-gico';
+      ico.innerHTML = `<svg viewBox="0 0 24 24">${svg}</svg>`;
+      btn.classList.add('v46-row-fix');
+      btn.insertBefore(ico, btn.firstChild);
+    });
+  }
+  if (document.body) apply();
+  else document.addEventListener('DOMContentLoaded', apply);
+  setTimeout(apply, 300);
+})();
+</script>
+
 </body>
 </html>
