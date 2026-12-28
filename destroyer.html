@@ -3995,4 +3995,196 @@ button.round, #v23-theme-btn, .v19-top-r > button + button, button[aria-label*="
 })();
 </script>
 
+<style id="cp-exact-pos-v29-css">
+/* ===== v29: EXACT CHILLY PUNJAB POS LIGHT/DARK UI MIRROR ===== */
+:root{
+  --cp-bg:#f7f6f2;
+  --cp-card:#ffffff;
+  --cp-ink:#101210;
+  --cp-muted:#686d69;
+  --cp-line:rgba(16,18,16,.075);
+  --cp-green:#16a34a;
+  --cp-green-soft:rgba(22,163,74,.10);
+}
+html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
+[data-t=dark], [data-t=dark] body{background:#090b0e!important;color:#f3f4f6!important}
+
+/* Home hero card: pure white in light mode (mirrors POS Home), obsidian in dark mode */
+.v19-hero{
+  background:#ffffff!important;
+  color:#101210!important;
+  border:1px solid rgba(16,18,16,.08)!important;
+  border-radius:26px!important;
+  box-shadow:0 2px 10px rgba(16,18,16,.035),0 18px 36px -24px rgba(16,18,16,.14)!important;
+  animation:cpRise .38s cubic-bezier(.22,1,.36,1) both;
+}
+.v19-hero .k-lbl,
+.v19-hero .v19-sub,
+.v19-hero small{
+  color:#686d69!important;
+}
+.v19-hero .v19-amt,
+.v19-hero h2,
+.v19-hero .big{
+  color:#101210!important;
+}
+.v19-hero .v19-live,
+.v19-hero .live-pill{
+  background:rgba(22,163,74,.10)!important;
+  color:#15803d!important;
+  border:1px solid rgba(22,163,74,.18)!important;
+}
+.v19-hero .v19-kpis > div,
+.v19-hero .kpi{
+  background:#f7f6f2!important;
+  border:1px solid rgba(16,18,16,.055)!important;
+  border-radius:16px!important;
+  color:#101210!important;
+}
+.v19-hero .v19-kpis b,
+.v19-hero .kpi b{color:#101210!important}
+.v19-hero .v19-kpis span,
+.v19-hero .kpi span{color:#686d69!important}
+.v19-hero button.k,
+.v19-hero .btn-dark{
+  background:#101210!important;
+  color:#ffffff!important;
+  border-radius:999px!important;
+}
+
+[data-t=dark] .v19-hero{
+  background:linear-gradient(155deg,#181c22,#0d1014)!important;
+  color:#f3f4f6!important;
+  border-color:rgba(255,255,255,.09)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 22px 44px -22px rgba(0,0,0,.92)!important;
+}
+[data-t=dark] .v19-hero .k-lbl,
+[data-t=dark] .v19-hero .v19-sub,
+[data-t=dark] .v19-hero small{color:#9ca3af!important}
+[data-t=dark] .v19-hero .v19-amt,
+[data-t=dark] .v19-hero h2,
+[data-t=dark] .v19-hero .big{color:#f9fafb!important}
+[data-t=dark] .v19-hero .v19-kpis > div,
+[data-t=dark] .v19-hero .kpi{
+  background:rgba(255,255,255,.045)!important;
+  border-color:rgba(255,255,255,.08)!important;
+}
+[data-t=dark] .v19-hero .v19-kpis b,
+[data-t=dark] .v19-hero .kpi b{color:#f3f4f6!important}
+[data-t=dark] .v19-hero .v19-kpis span,
+[data-t=dark] .v19-hero .kpi span{color:#9ca3af!important}
+[data-t=dark] .v19-hero button.k{
+  background:#f3f4f6!important;
+  color:#101210!important;
+}
+
+/* More menu mint-green rounded icon rows (mirrors POS More screen) */
+.cp-m-ico{
+  width:38px;height:38px;
+  border-radius:12px;
+  background:rgba(22,163,74,.10);
+  color:#16a34a;
+  display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  margin-right:12px;
+}
+[data-t=dark] .cp-m-ico{
+  background:rgba(34,197,94,.14);
+  color:#4ade80;
+}
+.cp-m-row{
+  display:flex!important;
+  align-items:center!important;
+  gap:0!important;
+  padding:13px 16px!important;
+  border-radius:18px!important;
+  transition:transform .14s cubic-bezier(.22,1,.36,1),background .15s ease;
+}
+.cp-m-row:active{transform:scale(.975)}
+.cp-m-txt{flex:1;min-width:0;text-align:left}
+.cp-m-chev{
+  color:#9ca3af;
+  font-size:20px;
+  line-height:1;
+  margin-left:8px;
+  font-weight:500;
+}
+
+/* 60fps card entrance & bottom sheet slide-up animations */
+@keyframes cpRise{
+  from{opacity:0;transform:translateY(10px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes cpSheetUp{
+  from{transform:translateY(100%)}
+  to{transform:translateY(0)}
+}
+@keyframes cpFade{
+  from{opacity:0}
+  to{opacity:1}
+}
+.wb-box{
+  animation:cpRise .32s cubic-bezier(.22,1,.36,1) both;
+}
+.wb-box:nth-child(2){animation-delay:.025s}
+.wb-box:nth-child(3){animation-delay:.05s}
+.wb-box:nth-child(4){animation-delay:.075s}
+.wb-box:nth-child(5){animation-delay:.1s}
+.wb-box:nth-child(6){animation-delay:.125s}
+.td-overlay{animation:cpFade .18s ease both}
+.td-sheet{
+  border-radius:26px 26px 0 0!important;
+  animation:cpSheetUp .26s cubic-bezier(.22,1,.36,1) both;
+}
+</style>
+<script id="cp-exact-pos-v29">
+/* ===== v29: MINT-GREEN ICONS ON MORE SCREEN & CLEAN TRANSITIONS ===== */
+(()=>{
+  const ICONS = [
+    { key: 'connection', svg: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' },
+    { key: 'sync',       svg: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>' },
+    { key: 'monitor',    svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
+    { key: 'theme',      svg: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' },
+    { key: 'reset',      svg: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>' },
+    { key: 'default',    svg: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12h6"/>' }
+  ];
+  function pickIcon(txt){
+    const t = String(txt || '').toLowerCase();
+    if (t.includes('connect') || t.includes('login')) return ICONS[0].svg;
+    if (t.includes('sync') || t.includes('test')) return ICONS[1].svg;
+    if (t.includes('monitor') || t.includes('security')) return ICONS[2].svg;
+    if (t.includes('theme') || t.includes('dark') || t.includes('light')) return ICONS[3].svg;
+    if (t.includes('clear') || t.includes('reset') || t.includes('delete')) return ICONS[4].svg;
+    return ICONS[5].svg;
+  }
+  function decorateMore(){
+    document.querySelectorAll('.m-row, .more-row, .v21-row, .v19-mrow').forEach(row => {
+      if (row.dataset.cpV29) return;
+      row.dataset.cpV29 = '1';
+      row.classList.add('cp-m-row');
+      const wrap = document.createElement('span');
+      wrap.className = 'cp-m-txt';
+      while (row.firstChild) wrap.append(row.firstChild);
+      const ico = document.createElement('span');
+      ico.className = 'cp-m-ico';
+      ico.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pickIcon(wrap.textContent)}</svg>`;
+      const chev = document.createElement('span');
+      chev.className = 'cp-m-chev';
+      chev.textContent = '›';
+      row.append(ico, wrap, chev);
+    });
+  }
+  const obs = new MutationObserver(() => decorateMore());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+    decorateMore();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+      decorateMore();
+    });
+  }
+})();
+</script>
+
 </body></html>
