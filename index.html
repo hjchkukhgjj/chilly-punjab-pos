@@ -2022,7 +2022,6 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
           </div>
         </div>
         <div class="top-actions">
-          <button class="icon-circle" id="btn-quick-cmd" title="Quick Command Dock" aria-label="Quick actions" onclick="openQuickCmd()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
           <button class="icon-circle" id="btn-privacy-toggle" title="Hide / Show Amounts" aria-label="Toggle privacy mode" onclick="togglePrivacyMode()"></button>
           <button class="icon-circle" id="btn-theme-toggle" title="Switch Theme" aria-label="Toggle theme"></button>
           <button class="icon-circle role-circle" id="home-role-badge" title="Switch Role" onclick="switchTab('more')">O</button>
@@ -2287,7 +2286,10 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
 
     <!-- MORE / SETTINGS SCREEN -->
     <section id="screen-more" class="screen">
-      <h1 class="page-title">More</h1>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;">
+        <h1 class="page-title" style="margin:0;">More</h1>
+        <button class="icon-circle" id="btn-quick-cmd" title="Quick Command Dock" aria-label="Quick search" onclick="openQuickCmd()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      </div>
 <button class="card more-link"  onclick="switchTab('reports')"><span><b>Reports</b><small>Sales aur profit</small></span><span>›</span></button>
 <button class="card more-link" id="nav-ai-btn" onclick="openCPAI()"><span><b>AI Assistant<i id="nav-ai-dot" style="display:none"></i></b><small>Ask anything</small></span><span>›</span></button>
 
