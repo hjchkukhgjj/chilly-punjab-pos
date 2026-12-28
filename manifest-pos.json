@@ -1,9 +1,9 @@
 {
-  "id": "/chilly-punjab-pos/",
+  "id": "/chilly-punjab-pos/index.html?app=chillypos",
   "name": "Chilly Punjab POS",
   "short_name": "Chilly POS",
   "description": "Chilly Punjab Restaurant Billing Software",
-  "start_url": "/chilly-punjab-pos/index.html",
+  "start_url": "/chilly-punjab-pos/index.html?app=chillypos",
   "scope": "/chilly-punjab-pos/",
   "display": "standalone",
   "orientation": "portrait",
