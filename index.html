@@ -8971,7 +8971,7 @@ wrap('confirmPayment',async old=>{const o=getActiveOrderObj();if(!o||!o.items.le
  let ref='';if(online>0&&!(ref=await reference(online,paymentMethod)))return toast('Payment confirm nahi hua, bill save nahi hua');
  const n=state.bills.length;old();if(state.bills.length>n){if(ref){state.bills[0].payRef=ref;saveState()}delete o.discountOk}});
 /* 3, 4. online orders: recheck against this device's menu */
-const check=o=>{let bad=[];const calc=o.items.reduce((t,i)=>{const m=state.menu.find(x=>x.name.toLowerCase()===i.name.toLowerCase());if(!m||m.price!==i.price)bad.push(i.name);return t+(m?m.price:i.price)*i.qty},0);
+const check=o=>{let bad=[];const calc=o.items.reduce((t,i)=>{const m=state.menu.find(x=>x.name.toLowerCase()===i.name.toLowerCase());if(!m)bad.push(`${i.name} (local menu mein nahi mila)`);else if(m.price!==i.price)bad.push(`${i.name} (Online ₹${i.price} vs Menu ₹${m.price})`);return t+(m?m.price:i.price)*i.qty},0);
  const want=Math.round(calc+(o.delivery_charge||0)-(o.discount||0));if(want!==o.total||(o.discount||0)>calc*.15)bad.push(`total ₹${o.total}, menu se ₹${want}, discount ₹${o.discount||0}`);return bad.join(', ')};
 wrap('completeAndBillOnlineOrder',async(old,id)=>{const o=state.onlineOrders.find(x=>x.id===id);if(!o||o.billed)return old(id);if(!gstReady())return;
  const bad=check(o);if(bad&&!o.ok){const approve=async()=>{if(!await UI.confirm(bad,{title:'Price mein farak',ok:'Bill banayein',cancel:'Ruko'}))return false;o.ok=true;logAudit('Online Mismatch Approved',`#${o.order_number} · ${bad}`);return true};
