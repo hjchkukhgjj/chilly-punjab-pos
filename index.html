@@ -3735,14 +3735,37 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
 window.__cpOwner = !navigator.locks;
 let __cpReleaseLock = null;
 const __cpChan = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('cp-pos-tab-chan') : null;
-if (__cpChan) __cpChan.onmessage = e => {
-  if (e.data === 'takeover' && window.__cpOwner) {
-    window.__cpOwner = false;
-    if (__cpReleaseLock) { __cpReleaseLock(); __cpReleaseLock = null; }
-    cpBlock('POS kisi aur tab mein shift ho gaya hai. Yahan dobara kholne ke liye button dabayein.', [
-      ['Yahīn kholein', () => location.reload()]
-    ]);
+function cpYieldTab() {
+  if (!window.__cpOwner) return;
+  window.__cpOwner = false;
+  if (__cpReleaseLock) { __cpReleaseLock(); __cpReleaseLock = null; }
+  cpBlock('POS kisi aur tab mein shift ho gaya hai. Yahan dobara kholne ke liye button dabayein.', [
+    ['Yahīn kholein', () => cpForceTakeover()]
+  ]);
+}
+function cpForceTakeover() {
+  try { if (__cpChan) __cpChan.postMessage('takeover'); } catch (e) {}
+  try { localStorage.setItem('cp-pos-takeover', String(Date.now())); } catch (e) {}
+  window.__cpOwner = true;
+  const el = document.getElementById('cp-block'); if (el) el.remove();
+  try {
+    if (typeof loadState === 'function') {
+      const latest = loadState();
+      if (latest && typeof state !== 'undefined') state = latest;
+    }
+    if (typeof renderAll === 'function') renderAll();
+  } catch (e) {}
+  if (typeof navigator.locks !== 'undefined') {
+    try {
+      navigator.locks.request('cp-pos-tab', { ifAvailable: true }, lock => {
+        if (!lock) return;
+        return new Promise(resolve => { __cpReleaseLock = resolve; });
+      });
+    } catch (e) {}
   }
+}
+if (__cpChan) __cpChan.onmessage = e => {
+  if (e.data === 'takeover') cpYieldTab();
 };
 function cpBlock(msg, extra) {
   const show = () => { if (document.getElementById('cp-block')) return;
@@ -3762,11 +3785,7 @@ if (navigator.locks) {
   navigator.locks.request('cp-pos-tab', { ifAvailable: true }, lock => {
     if (!lock) {
       return cpBlock('POS dusre tab mein khula hai. Purana tab band karke Reload dabayein, ya yahīn kholein.', [
-        ['Yahīn kholein', () => {
-          try { if (__cpChan) __cpChan.postMessage('takeover'); } catch (e) {}
-          const el = document.getElementById('cp-block'); if (el) el.remove();
-          setTimeout(() => location.reload(), 180);
-        }]
+        ['Yahīn kholein', () => cpForceTakeover()]
       ]);
     }
     window.__cpOwner = true;
@@ -3776,9 +3795,15 @@ if (navigator.locks) {
   addEventListener('pagehide', () => { if (__cpReleaseLock) { __cpReleaseLock(); __cpReleaseLock = null; } });
 }
 addEventListener('storage', e => {
+  if (e.key === 'cp-pos-takeover') {
+    cpYieldTab();
+    return;
+  }
   if (e.key === STORAGE_KEY) {
     window.__cpOwner = false;
-    cpBlock('Data kisi aur tab mein badla hai. Latest data ke liye Reload karein.');
+    cpBlock('Data kisi aur tab mein badla hai. Latest data ke liye Reload karein.', [
+      ['Yahīn kholein', () => cpForceTakeover()]
+    ]);
   }
 });
 function cpCorrupt(raw) {
