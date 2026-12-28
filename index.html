@@ -11098,5 +11098,229 @@ nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active s
 })();
 </script>
 
+<style id="cp-ai-v32-css">
+/* ===== v32: AI ASSISTANT PRO UPGRADE ===== */
+#ai-pulse-bar .ai-pulse-val{
+  font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif!important;
+  font-variant-numeric:tabular-nums!important;
+  letter-spacing:-.02em!important;
+}
+.ai-v32-bar{
+  display:flex;align-items:center;gap:6px;
+  margin-top:8px;padding-top:7px;
+  border-top:1px solid rgba(127,127,127,.14);
+}
+.ai-v32-btn{
+  border:1px solid rgba(127,127,127,.18);
+  background:transparent;
+  color:var(--muted,#6b7280);
+  font-size:11px;font-weight:700;
+  padding:4px 9px;border-radius:999px;
+  cursor:pointer;line-height:1.2;
+  transition:transform .12s ease,background .14s ease,color .14s ease;
+}
+.ai-v32-btn:active{transform:scale(.93)}
+.ai-v32-btn.ok{background:#ecfdf3;color:#15803d;border-color:#bbf7d0}
+.ai-v32-dots{display:inline-flex;gap:4px;align-items:center;padding:2px 0}
+.ai-v32-dots i{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;opacity:.45;
+  animation:aiDotWave 1.1s ease-in-out infinite;
+}
+.ai-v32-dots i:nth-child(2){animation-delay:.16s}
+.ai-v32-dots i:nth-child(3){animation-delay:.32s}
+@keyframes aiDotWave{
+  0%,60%,100%{transform:translateY(0);opacity:.38}
+  30%{transform:translateY(-4px);opacity:1}
+}
+</style>
+<script id="cp-ai-v32">
+/* ===== v32: SMART LOCAL HINGLISH/ENGLISH AI BRAIN + COPY/SPEAK/WHATSAPP + EXTRA CHIPS ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const EXP_KEY = 'cp_v31_expenses';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const loadPos = () => { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } };
+  const loadExp = () => { try { return JSON.parse(localStorage.getItem(EXP_KEY)) || []; } catch (e) { return []; } };
+  const isToday = ds => {
+    if (!ds) return false;
+    const d = new Date(ds), n = new Date();
+    return !isNaN(d) && d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  };
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isUpi = b => /upi|gpay|phonepe|paytm|qr/i.test(String(b?.payMethod || b?.paymentMethod || b?.pay || ''));
+
+  function getLiveStats(){
+    const pos = loadPos();
+    const billsAll = Array.isArray(pos.bills) ? pos.bills.filter(b => !b.cancelled) : [];
+    const todayBills = billsAll.filter(b => isToday(b.date));
+    const pool = todayBills.length ? todayBills : billsAll;
+    const sales = todayBills.reduce((s, b) => s + amt(b), 0);
+    const cash = todayBills.filter(b => !isUpi(b)).reduce((s, b) => s + amt(b), 0);
+    const upi = todayBills.filter(b => isUpi(b)).reduce((s, b) => s + amt(b), 0);
+    const avg = todayBills.length ? sales / todayBills.length : 0;
+
+    const pettyToday = loadExp().filter(x => isToday(x.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const coreExp = Array.isArray(pos.expenses) ? pos.expenses.filter(x => isToday(x.date)).reduce((s, x) => s + (Number(x.amount ?? x.amt) || 0), 0) : 0;
+    const expenses = pettyToday + coreExp;
+
+    const itemMap = new Map();
+    pool.forEach(b => {
+      const its = b.items || b.cart || [];
+      if (!Array.isArray(its)) return;
+      its.forEach(it => {
+        const nm = String(it?.name || it?.title || '').trim();
+        if (!nm) return;
+        itemMap.set(nm, (itemMap.get(nm) || 0) + (Number(it?.qty ?? it?.quantity ?? 1) || 1));
+      });
+    });
+    const topItems = [...itemMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const menu = Array.isArray(pos.menu) ? pos.menu : [];
+    const outItems = menu.filter(m => m.available === false || m.outOfStock === true).map(m => m.name);
+    const lastBill = billsAll.slice().sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))[0] || null;
+    const customers = Array.isArray(pos.customers) ? pos.customers : [];
+    const dueList = customers.filter(c => (Number(c.due ?? c.balance ?? c.khataDue) || 0) > 0)
+      .sort((a, b) => (Number(b.due ?? b.balance ?? b.khataDue) || 0) - (Number(a.due ?? a.balance ?? a.khataDue) || 0));
+    const totalDue = dueList.reduce((s, c) => s + (Number(c.due ?? c.balance ?? c.khataDue) || 0), 0);
+
+    return { todayBills, pool, sales, cash, upi, avg, expenses, net: sales - expenses, topItems, outItems, lastBill, dueList, totalDue };
+  }
+
+  function smartLocalAnswer(q){
+    const s = q.toLowerCase();
+    const d = getLiveStats();
+
+    if (/top|best\s*sell|bestseller|kya\s*bika|famous|popular/.test(s)) {
+      if (!d.topItems.length) return 'Abhi koi item-wise sales data nahi mila. Jaise hi bills banenge, main top sellers dikha dunga!';
+      return `🏆 *${d.todayBills.length ? "Today's" : 'Latest'} Top Selling Items:*\n` +
+        d.topItems.map(([n, q], i) => `${i + 1}. ${n} — ${q} sold`).join('\n');
+    }
+    if (/cash|upi|payment|split|gpay|paytm|phonepe/.test(s)) {
+      const tot = d.cash + d.upi || 1;
+      const cp = Math.round((d.cash / tot) * 100);
+      const up = d.cash + d.upi ? 100 - cp : 0;
+      return `💳 *Today's Payment Split:*\n• Cash: ${fmt(d.cash)} (${cp}%)\n• UPI: ${fmt(d.upi)} (${up}%)\n• Total: ${fmt(d.sales)} from ${d.todayBills.length} bills`;
+    }
+    if (/last\s*bill|latest\s*bill|pichla\s*bill|recent\s*bill/.test(s)) {
+      if (!d.lastBill) return 'Abhi koi bill record nahi mila.';
+      const b = d.lastBill;
+      const its = (b.items || b.cart || []).slice(0, 5).map(i => `${i.name || 'Item'} ×${i.qty || 1}`).join(', ');
+      return `🧾 *Last Bill #${b.number ?? b.id ?? '—'}*\n• Total: ${fmt(amt(b))}\n• Payment: ${b.payMethod || b.paymentMethod || 'Cash'}\n• Customer: ${b.customerName || 'Walk-in'}${its ? `\n• Items: ${its}` : ''}`;
+    }
+    if (/expense|kharcha|petty/.test(s)) {
+      return `💸 *Today's Expenses:* ${fmt(d.expenses)}\n• Today's Sales: ${fmt(d.sales)}\n• Estimated Net (Sales - Exp): ${fmt(d.net)}`;
+    }
+    if (/udhaar|khata|due|baki/.test(s)) {
+      if (!d.totalDue) return '✅ Badhiya! Abhi kisi customer par koi udhaar due nahi dikh raha.';
+      return `📒 *Total Udhaar Due:* ${fmt(d.totalDue)}\n` +
+        d.dueList.slice(0, 5).map((c, i) => `${i + 1}. ${c.name || 'Customer'} — ${fmt(c.due ?? c.balance ?? c.khataDue)}`).join('\n');
+    }
+    if (/stock|khatam|out\s*of/.test(s)) {
+      return d.outItems.length
+        ? `⚠️ *Out of Stock Items (${d.outItems.length}):*\n• ${d.outItems.join('\n• ')}`
+        : '✅ Saare menu items abhi IN STOCK hain!';
+    }
+    if (/staff|brief|summary|closing|night|report|whatsapp/.test(s)) {
+      const top = d.topItems[0] ? `${d.topItems[0][0]} (${d.topItems[0][1]} sold)` : '—';
+      return `📋 *Chilly Punjab — Today's Brief*\n• Sales: ${fmt(d.sales)} (${d.todayBills.length} bills)\n• Avg Bill: ${fmt(d.avg)}\n• Cash: ${fmt(d.cash)} | UPI: ${fmt(d.upi)}\n• Expenses: ${fmt(d.expenses)}\n• Net: ${fmt(d.net)}\n• Top Dish: ${top}\n• Out of Stock: ${d.outItems.length}`;
+    }
+    if (/combo|tip|idea|rush/.test(s)) {
+      const t1 = d.topItems[0]?.[0] || 'Butter Chicken';
+      const t2 = d.topItems[1]?.[0] || 'Butter Naan';
+      return `💡 *Rush Hour Combo Idea:*\n• "${t1} + ${t2} + Cold Drink" ko combo offer bana kar promote karo — average bill value badhega!\n• Peak time se pehle ${t1} ka prep double rakho.`;
+    }
+    if (/sale|profit|kamai|aaj/.test(s)) {
+      return `📈 *Today's Snapshot:*\n• Total Sales: ${fmt(d.sales)}\n• Bills: ${d.todayBills.length} | Avg: ${fmt(d.avg)}\n• Cash: ${fmt(d.cash)} | UPI: ${fmt(d.upi)}\n• Expenses: ${fmt(d.expenses)}\n• Net: ${fmt(d.net)}`;
+    }
+    return null;
+  }
+
+  /* 1. Inject smart quick chips into AI Assistant chip-row */
+  function addChips(){
+    const row = document.querySelector('#sheet-ai .chip-row');
+    if (!row || row.querySelector('[data-v32-chip]')) return;
+    const clearBtn = [...row.querySelectorAll('.chip')].find(b => /clear/i.test(b.textContent));
+    [['Top Items', 'Show top selling items'],
+     ['Cash / UPI', 'Show cash and UPI split'],
+     ['Last Bill', 'Show last bill details'],
+     ['Staff Brief', 'Give today staff brief']].forEach(([lbl, prompt]) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.dataset.v32Chip = '1';
+      b.textContent = lbl;
+      b.onclick = () => { if (typeof sendAIPrompt === 'function') sendAIPrompt(prompt); };
+      if (clearBtn) row.insertBefore(b, clearBtn);
+      else row.appendChild(b);
+    });
+  }
+
+  /* 2. Add Copy / Speak / WhatsApp bar to every bot reply bubble */
+  function decorateMessages(){
+    const log = document.getElementById('ai-chat-log');
+    if (!log) return;
+    log.querySelectorAll('.ai-msg-bot').forEach(msg => {
+      if (msg.querySelector('.ai-v32-bar')) return;
+      const rawText = (msg.innerText || msg.textContent || '').trim();
+      if (!rawText || rawText.length < 4) return;
+      const bar = document.createElement('div');
+      bar.className = 'ai-v32-bar';
+
+      const cp = document.createElement('button');
+      cp.type = 'button'; cp.className = 'ai-v32-btn'; cp.textContent = 'Copy';
+      cp.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(rawText);
+          cp.textContent = 'Copied'; cp.classList.add('ok');
+          setTimeout(() => { cp.textContent = 'Copy'; cp.classList.remove('ok'); }, 1200);
+        } catch (e) {}
+      };
+
+      const sp = document.createElement('button');
+      sp.type = 'button'; sp.className = 'ai-v32-btn'; sp.textContent = '🔊 Speak';
+      sp.onclick = () => {
+        if (!('speechSynthesis' in window)) return;
+        if (speechSynthesis.speaking) { speechSynthesis.cancel(); sp.textContent = '🔊 Speak'; return; }
+        const u = new SpeechSynthesisUtterance(rawText.replace(/[*_•]/g, ' '));
+        u.lang = 'en-IN'; u.rate = 1.02;
+        sp.textContent = '⏹ Stop';
+        u.onend = () => { sp.textContent = '🔊 Speak'; };
+        speechSynthesis.speak(u);
+      };
+
+      const wa = document.createElement('button');
+      wa.type = 'button'; wa.className = 'ai-v32-btn'; wa.textContent = 'WhatsApp';
+      wa.onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(rawText)}`, '_blank', 'noopener');
+
+      bar.append(cp, sp, wa);
+      msg.appendChild(bar);
+    });
+  }
+
+  /* 3. Wrap offlineEnglish so common queries get instant smart answers with 0ms latency */
+  const hookTimer = setInterval(() => {
+    if (typeof window.offlineEnglish === 'function' && !window.offlineEnglish._v32) {
+      const origOffline = window.offlineEnglish;
+      const wrapped = (text, note) => {
+        const smart = smartLocalAnswer(String(text || ''));
+        if (smart) {
+          const fb = typeof runOfflineAIParser === 'function' ? runOfflineAIParser(text) : { actions: [] };
+          return { reply: smart, actions: fb.actions || [] };
+        }
+        return origOffline(text, note);
+      };
+      wrapped._v32 = true;
+      window.offlineEnglish = wrapped;
+    }
+    addChips();
+    decorateMessages();
+  }, 500);
+  setTimeout(() => clearInterval(hookTimer), 12000);
+
+  const obs = new MutationObserver(() => { addChips(); decorateMessages(); });
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); addChips(); decorateMessages(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); addChips(); decorateMessages(); });
+})();
+</script>
+
 </body>
 </html>
