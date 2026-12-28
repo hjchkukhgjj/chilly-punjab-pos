@@ -5438,4 +5438,38 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
 })();
 </script>
 
+<script id="cp-autosync-v36">
+/* ===== v36: AUTO LIVE SYNC (10s poll while visible + focus refresh) ===== */
+(()=>{
+  let syncing = false;
+  let lastBillCount = -1;
+  async function autoSync(forceDraw){
+    if (syncing || document.hidden || !db || typeof loadAll !== 'function') return;
+    // Skip if user is inside a confirm sheet or multi-select mode
+    if (document.getElementById('td-confirm') || document.getElementById('v33-bulk-bar')) return;
+    syncing = true;
+    try {
+      const s = await db.auth.getSession();
+      if (!s?.data?.session?.user) { syncing = false; return; }
+      const res = await loadAll();
+      if (res && Array.isArray(res.data)) {
+        const cnt = res.data.filter(r => r.kind === 'bill').length;
+        const changed = lastBillCount !== -1 && cnt !== lastBillCount;
+        lastBillCount = cnt;
+        if (forceDraw || changed) {
+          if (changed && typeof say === 'function') say('Live synced — ' + cnt + ' bills');
+          if (typeof draw === 'function' && (tab === 'Overview' || tab === 'BillRecords' || tab === 'Bills')) draw();
+        }
+      }
+    } catch (e) {}
+    syncing = false;
+  }
+  setInterval(() => autoSync(false), 10000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) autoSync(true);
+  });
+  window.addEventListener('focus', () => autoSync(true));
+})();
+</script>
+
 </body></html>
