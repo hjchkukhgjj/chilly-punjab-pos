@@ -6001,45 +6001,15 @@ h1,h2,h3,.v19-hero-val,.v19-amt,.wb-amt,.v40-stat-v,.v33-split-v,#cp-splash-v38 
 nav button.active svg,nav button[aria-current="page"] svg,.bn-item.active svg,.tab-btn.active svg{
   animation:cpNavPop .34s cubic-bezier(.34,1.56,.64,1);
 }
-.cp-ripple-host{position:relative;overflow:hidden}
-.cp-ripple-dot{
-  position:absolute;
-  border-radius:999px;
-  background:currentColor;
-  pointer-events:none;
-  transform:scale(0);
-  animation:cpRippleOut .48s cubic-bezier(.22,1,.36,1) forwards;
-  z-index:2;
-}
 .sheet-bg,.modal-bg,dialog::backdrop{
   animation:cpBackdropIn .22s ease both;
 }
 @media (prefers-reduced-motion:reduce){
-  .v19-hero,.v18-group,.v40-stat,.wb-card,.v19-hero::after,.cp-ripple-dot,nav button.active svg{
+  .v19-hero,.v18-group,.v40-stat,.wb-card,.v19-hero::after,nav button.active svg{
     animation:none!important;
   }
 }
 </style>
-<script id="cp-motion-js-v42">
-(function(){
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  document.addEventListener('pointerdown', (e) => {
-    const el = e.target.closest('button,.wb-card,.v18-item,.chip,.pill');
-    if (!el || el.disabled) return;
-    const cs = getComputedStyle(el);
-    if (cs.position === 'static') el.classList.add('cp-ripple-host');
-    const r = el.getBoundingClientRect();
-    const size = Math.max(r.width, r.height) * 0.65;
-    const dot = document.createElement('span');
-    dot.className = 'cp-ripple-dot';
-    dot.style.width = dot.style.height = size + 'px';
-    dot.style.left = (e.clientX - r.left - size / 2) + 'px';
-    dot.style.top = (e.clientY - r.top - size / 2) + 'px';
-    el.appendChild(dot);
-    setTimeout(() => dot.remove(), 520);
-  }, { passive: true });
-})();
-</script>
 
 <style id="cp-v43-final-css">
 /* ===== v43: FINAL OWNER SUITE (EXACT LIGHT-MODE THEME) ===== */
