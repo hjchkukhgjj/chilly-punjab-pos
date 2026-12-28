@@ -2420,4 +2420,166 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
 })();
 </script>
 
+
+<script id="cp-pro-v14">
+/* ===== CP BRAIN v14: TWO-WAY SYNC SELF-TEST, WHATSAPP PO GENERATOR & CASH RECON =====
+ * Zero fake data. Strictly preserves existing theme, colors, typography & curved nav.
+ */
+(()=>{
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const getDoc = (id, fb) => {
+    const r = getRaw().find(x => x.kind === 'doc' && x.id === id);
+    return (r && r.data && r.data.v !== undefined) ? r.data.v : fb;
+  };
+  const getBills = () => getRaw().filter(x => x.kind === 'bill' && x.data && !isTestRec(x.data)).map(x => x.data);
+  const inToday = d => {
+    if (!d) return false;
+    const t = new Date(d);
+    const n = new Date();
+    return t.getFullYear() === n.getFullYear() && t.getMonth() === n.getMonth() && t.getDate() === n.getDate();
+  };
+
+  /* ---- 1. LIVE TWO-WAY CONNECTION & DELETE ROUND-TRIP TEST ---- */
+  let lastTestRes = null;
+  async function runLiveDeleteTest(){
+    const out = [];
+    const addRes = (step, ok, detail) => out.push({ step, ok, detail });
+    try {
+      addRes('Internet', navigator.onLine, navigator.onLine ? 'Online' : 'Offline');
+      addRes('Supabase Client', !!db, db ? 'Connected to rqiqpoxvwadbuefbaron' : 'Missing');
+      if (!db) { lastTestRes = out; draw(); return; }
+      const { data: sData } = await db.auth.getSession();
+      const uid = sData && sData.session && sData.session.user ? sData.session.user.id : null;
+      addRes('Owner Auth Session', !!uid, uid ? ('Signed in: ' + (sData.session.user.email || uid)) : 'Not signed in');
+      const { count, error: re } = await db.from('pos_records').select('id', { count: 'exact', head: true });
+      addRes('Read pos_records', !re, re ? re.message : (`${count ?? 0} rows readable`));
+
+      /* Real round-trip delete test on demo_bills sandbox table (NEVER touches real bills!) */
+      const testId = 'selftest-' + Date.now();
+      const payload = { id: testId, is_test: true, total: 1, date: new Date().toISOString() };
+      const { error: ie } = await db.from('demo_bills').upsert({ id: testId, data: payload }, { onConflict: 'id' });
+      addRes('Sandbox Create (demo_bills)', !ie, ie ? ie.message : ('Created ' + testId));
+      if (!ie) {
+        const { data: rd, error: rde } = await db.from('demo_bills').select('id').eq('id', testId).maybeSingle();
+        addRes('Sandbox Read Verify', !rde && !!rd, rde ? rde.message : (rd ? 'Found in Supabase' : 'Not found'));
+        const { error: de } = await db.from('demo_bills').delete().eq('id', testId);
+        addRes('Sandbox Delete', !de, de ? de.message : 'DELETE executed');
+        const { data: chk, error: ce } = await db.from('demo_bills').select('id').eq('id', testId).maybeSingle();
+        addRes('Verify 0 Remain', !ce && !chk, ce ? ce.message : (chk ? 'FAIL: row still exists!' : 'CONFIRMED: Deleted cleanly'));
+      }
+      if (typeof loadAll === 'function') await loadAll();
+    } catch (e) {
+      addRes('Runtime', false, e.message || String(e));
+    }
+    lastTestRes = out;
+    draw();
+  }
+
+  PAGES.SyncCheck = v => {
+    v.append(head('2-Way Sync & Delete Check', 'Real verified connection & sandbox test'));
+    v.append(card(
+      el('small', 'Ye test real bills ko hath nahi lagata. Sandbox (demo_bills) par Create → Read → Delete → Verify 0 chala kar proof dikhata hai.'),
+      btn('Run Live Connection & Delete Test', runLiveDeleteTest, 'k wide')
+    ));
+    if (lastTestRes) {
+      const box = card(el('h3', 'Live Check Results'));
+      lastTestRes.forEach(t => {
+        const cls = t.ok ? 'brm-ok' : 'brm-err';
+        box.append(el('div', `${t.ok ? '✓ PASS' : '✗ FAIL'} — ${t.step}: ${t.detail}`, cls));
+      });
+      v.append(box);
+    }
+  };
+
+  /* ---- 2. DAILY CASH DRAWER RECONCILIATION ---- */
+  let floatVal = 0, actualCashVal = 0;
+  PAGES.CashRecon = v => {
+    v.append(head('Cash Drawer Recon', 'Expected vs actual drawer cash today'));
+    const todayB = getBills().filter(b => !isCanc(b) && inToday(b.date));
+    const cashSales = todayB
+      .filter(b => /cash/i.test(String(b.payMethod || 'Cash')))
+      .reduce((s, b) => s + (Number(b.total ?? b.grandTotal) || 0), 0);
+    const cashExp = (getDoc('expenses', []) || [])
+      .filter(e => inToday(e.date || e.createdAt) && /cash/i.test(String(e.payMethod || 'Cash')))
+      .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const expected = floatVal + cashSales - cashExp;
+    const diff = actualCashVal - expected;
+
+    const fIn = el('input'); fIn.type = 'number'; fIn.value = floatVal; fIn.placeholder = 'Opening cash ₹';
+    const aIn = el('input'); aIn.type = 'number'; aIn.value = actualCashVal; aIn.placeholder = 'Counted drawer cash ₹';
+    const outBox = el('div');
+    function paintRecon(){
+      const fl = Number(fIn.value) || 0;
+      const ac = Number(aIn.value) || 0;
+      floatVal = fl; actualCashVal = ac;
+      const exp = fl + cashSales - cashExp;
+      const d = ac - exp;
+      outBox.innerHTML = '';
+      outBox.append(
+        row('Opening Float', inr(fl)),
+        row('+ Today Cash Sales', inr(cashSales)),
+        row('− Today Cash Expenses', inr(cashExp)),
+        row('Expected Drawer Cash', inr(exp)),
+        row(d === 0 ? 'Matched!' : (d > 0 ? 'Excess Cash' : 'Shortage'), (d > 0 ? '+' : '') + inr(d))
+      );
+    }
+    fIn.oninput = paintRecon;
+    aIn.oninput = paintRecon;
+    v.append(card(el('small', 'Opening Float (₹)'), fIn, el('small', 'Physical Cash Count (₹)'), aIn, outBox));
+    paintRecon();
+  };
+
+  /* ---- 3. LOW-STOCK WHATSAPP PO GENERATOR (inside StockCtrl) ---- */
+  const origStock = PAGES.StockCtrl;
+  if (typeof origStock === 'function') {
+    PAGES.StockCtrl = v => {
+      const inv = getDoc('inventory', []);
+      const low = inv.filter(i => Number(i.qty) <= Number(i.min ?? 5));
+      if (low.length) {
+        const poBtn = btn(`Send Low-Stock PO on WhatsApp (${low.length} items)`, () => {
+          const rest = (getDoc('settings', {}) || {}).restaurantName || 'Chilly Punjab';
+          const lines = [
+            `*PURCHASE ORDER — ${rest}*`,
+            `Date: ${new Date().toLocaleDateString('en-IN')}`,
+            '------------------------',
+            ...low.map((i, idx) => `${idx+1}. ${i.name} — Current: ${i.qty} ${i.unit || ''} (Min: ${i.min ?? 5})`),
+            '------------------------',
+            'Please deliver fresh stock ASAP. Thanks!'
+          ];
+          const url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+          window.open(url, '_blank');
+        }, 'k wide');
+        v.append(card(el('h3', 'Auto Supplier Reorder'), poBtn));
+      }
+      origStock(v);
+    };
+  }
+
+  /* ---- Wire into CP Brain & More ---- */
+  Object.assign(NAMES, { SyncCheck: 'Sync & Delete Check', CashRecon: 'Cash Drawer Recon' });
+  Object.assign(SUB, { SyncCheck: 'Verify 2-way link & sandbox delete', CashRecon: 'Expected vs counted cash' });
+
+  const prevB = PAGES.Brain;
+  if (typeof prevB === 'function') {
+    PAGES.Brain = v => {
+      prevB(v);
+      const g = el('div', null, 'v11-grid');
+      g.append(btn('2-Way Sync Test', () => go('SyncCheck')), btn('Cash Drawer Recon', () => go('CashRecon')));
+      v.append(g);
+    };
+  }
+  const prevM = PAGES.More;
+  if (typeof prevM === 'function') {
+    PAGES.More = v => {
+      const c = card(el('h3', 'Pro Diagnostics & Cash'),
+        btn('2-Way Sync & Delete Self-Test', () => go('SyncCheck'), 'wide'),
+        btn('Cash Drawer Reconciliation', () => go('CashRecon'), 'wide')
+      );
+      v.append(c);
+      prevM(v);
+    };
+  }
+})();
+</script>
+
 </body></html>

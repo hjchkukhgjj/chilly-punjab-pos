@@ -8686,30 +8686,172 @@ async function clearAllPosAndCloud(){
   }finally{busy=false;}
 }
 
+async function pullSync(silent){
+  if(window.__cpCorrupt||!window.__cpOwner||busy)return;
+  busy=true;
+  if(!silent)say('Cloud se sync ho raha hai…');
+  try{
+    await connect();
+    if(!user){if(!silent)say('Pehle Cloud Login karein.');return;}
+    const all=[];
+    for(let from=0;;from+=500){
+      const {data,error}=await db.from('pos_records').select('kind,id,data,updated_at').order('kind').order('id').range(from,from+499);
+      if(error)throw error;
+      all.push(...(data||[]));
+      if(!data||data.length<500)break;
+    }
+    const cloudBills=new Map();
+    const cloudLedger=new Map();
+    const cloudDocs=new Map();
+    all.forEach(r=>{
+      if(r.kind==='bill'&&r.data)cloudBills.set(String(r.id),r.data);
+      else if(r.kind==='ledger'&&r.data)cloudLedger.set(String(r.id),r.data);
+      else if(r.kind==='doc'&&r.data&&r.data.v!==undefined)cloudDocs.set(String(r.id),r.data.v);
+    });
+
+    /* 1. Reconcile bills: pull remote edits/new CP Brain bills & remove bills deleted on cloud */
+    const localB=Array.isArray(state.bills)?state.bills:[];
+    const nextB=[];
+    let removedBills=0, updatedBills=0, addedBills=0;
+    const seenIds=new Set();
+    localB.forEach(b=>{
+      const id=String(b.id);
+      seenIds.add(id);
+      if(cloudBills.has(id)){
+        const cb=cloudBills.get(id);
+        const hLocal=fp(b), hCloud=fp(cb);
+        if(hLocal!==hCloud){updatedBills++;}
+        nextB.push(cb);
+        meta.sent['bill/'+id]=hCloud;
+      }else if(meta.sent['bill/'+id]){
+        /* Was previously uploaded to Supabase, now gone => deleted via CP App! */
+        removedBills++;
+        delete meta.sent['bill/'+id];
+      }else{
+        /* Brand new offline bill never uploaded yet => keep safe! */
+        nextB.push(b);
+      }
+    });
+    cloudBills.forEach((cb,id)=>{
+      if(!seenIds.has(id)){
+        nextB.push(cb);
+        meta.sent['bill/'+id]=fp(cb);
+        addedBills++;
+      }
+    });
+    nextB.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+    state.bills=nextB;
+
+    /* 2. Reconcile ledger similarly */
+    const localL=Array.isArray(state.ledger)?state.ledger:[];
+    const nextL=[];
+    let removedLed=0;
+    const seenL=new Set();
+    localL.forEach(e=>{
+      const id=String(e.n);
+      seenL.add(id);
+      if(cloudLedger.has(id)){
+        const cl=cloudLedger.get(id);
+        nextL.push(cl);
+        meta.sent['ledger/'+id]=fp(cl);
+      }else if(meta.sent['ledger/'+id]){
+        removedLed++;
+        delete meta.sent['ledger/'+id];
+      }else{
+        nextL.push(e);
+      }
+    });
+    cloudLedger.forEach((cl,id)=>{
+      if(!seenL.has(id)){nextL.push(cl);meta.sent['ledger/'+id]=fp(cl);}
+    });
+    nextL.sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0));
+    state.ledger=nextL;
+
+    /* 3. Pull remote CP Brain doc updates (menu, inventory, customers, expenses, settings, khataReceipts, nextBillNum, auditLog) */
+    const pullDocs=['settings','menu','inventory','customers','expenses','khataReceipts','nextBillNum','auditLog'];
+    let docsUpdated=0;
+    pullDocs.forEach(k=>{
+      if(cloudDocs.has(k)){
+        const cv=cloudDocs.get(k);
+        const h=fp(cv);
+        if(fp(state[k])!==h){state[k]=cv;docsUpdated++;}
+        meta.sent['doc/'+k]=h;
+      }
+    });
+
+    keep();
+    if(removedBills||removedLed||updatedBills||addedBills||docsUpdated){
+      prevSave();
+      if(typeof renderAll==='function')renderAll();
+    }
+    const msg=`Cloud Sync OK: +${addedBills} new, ~${updatedBills} updated, -${removedBills} deleted${docsUpdated?`, ${docsUpdated} docs synced`:''}`;
+    say(msg);
+    if(!silent&&typeof toast==='function')toast(removedBills?`${removedBills} deleted bill synced!`:'Cloud synced!');
+  }catch(e){
+    say('Pull sync failed: '+(e.message||'network error'));
+  }finally{busy=false;}
+}
+window.cpPullFromCloud=pullSync;
+
+/* ---- Test Mode (Owner only: marks newly created bills is_test:true for safe CP App cleanup) ---- */
+function paintTestPill(){
+  let pill=document.getElementById('cp-test-mode-pill');
+  if(!state.testMode){if(pill)pill.remove();return;}
+  if(!pill){
+    pill=document.createElement('div');pill.id='cp-test-mode-pill';
+    pill.style.cssText='position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;background:#f59e0b;color:#111;font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
+    pill.textContent='TEST MODE ON · bills marked is_test';
+    document.body.appendChild(pill);
+  }
+}
+function toggleTestMode(){
+  state.testMode=!state.testMode;
+  prevSave();
+  paintTestPill();
+  paint();
+  if(typeof toast==='function')toast(state.testMode?'Test Mode ON: naye bills TEST mark honge':'Test Mode OFF: normal live billing');
+}
+function tagNewTestBills(){
+  if(!state.testMode||!Array.isArray(state.bills))return;
+  state.bills.forEach(b=>{
+    if(!b||b.is_test===true)return;
+    const id=String(b.id||'');
+    if(!meta.sent['bill/'+id]){
+      const ts=new Date(b.date||0).getTime();
+      if(Date.now()-ts<120000)b.is_test=true;
+    }
+  });
+}
+
 const card=document.createElement('div');card.className='card';card.id='cloud-card';
 function paint(){
   const typed=card.querySelector('#cl-email');
   if(!user&&typed){card.querySelector('#cl-status').textContent=status;return}
-  card.innerHTML='<h3 class="card-title" style="margin-bottom:12px;">Cloud backup</h3>'+(user
-    ?'<div style="font-size:13px;margin-bottom:10px;">'+escapeHtml(user.email)+'</div><div class="btn-grid"><button class="btn" id="cl-now">Backup now</button><button class="btn" id="cl-out">Logout</button></div>'+(canRestore?'<button class="btn btn-primary btn-block" id="cl-restore">Cloud se data laayein</button>':'')
+  card.innerHTML='<h3 class="card-title" style="margin-bottom:12px;">Cloud backup & 2-Way Sync</h3>'+(user
+    ?'<div style="font-size:13px;margin-bottom:10px;">'+escapeHtml(user.email)+'</div>'
+     +'<div class="btn-grid"><button class="btn" id="cl-now">Backup (Push)</button><button class="btn btn-primary" id="cl-pull">Sync from Cloud</button></div>'
+     +'<div class="btn-grid" style="margin-top:8px;"><button class="btn" id="cl-test">'+(state.testMode?'Test Mode: ON':'Test Mode: OFF')+'</button><button class="btn" id="cl-out">Logout</button></div>'
+     +(canRestore?'<button class="btn btn-primary btn-block" id="cl-restore" style="margin-top:8px;">Cloud se data laayein</button>':'')
     :'<div class="field"><label for="cl-email">Email</label><input id="cl-email" class="input" type="email" autocomplete="username"></div><div class="field"><label for="cl-pass">Password</label><input id="cl-pass" class="input" type="password" autocomplete="current-password"></div><div class="btn-grid"><button class="btn btn-primary" id="cl-in">Login</button><button class="btn" id="cl-up">Account banayein</button></div>')
     +'<button class="btn btn-danger btn-block" id="cl-clear-all" style="margin-top:10px;">Owner: Clear POS + Cloud Data</button>'
     +'<div id="cl-status" role="status" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;"></div>';
   card.querySelector('#cl-status').textContent=status;
   const on=(id,f)=>{const b=card.querySelector('#'+id);if(b)b.onclick=()=>state.role==='Owner'?f():say('Sirf Owner kar sakta hai.')};
-  on('cl-in',()=>auth('in'));on('cl-up',()=>auth('up'));on('cl-now',push);on('cl-restore',restore);
+  on('cl-in',()=>auth('in'));on('cl-up',()=>auth('up'));on('cl-now',push);on('cl-pull',()=>pullSync(false));on('cl-restore',restore);
+  on('cl-test',toggleTestMode);
   on('cl-clear-all',clearAllPosAndCloud);
   on('cl-out',async()=>{await db.auth.signOut({scope:'local'});user=null;say('Logout ho gaya')});
 }
 const anchor=document.getElementById('restore-file').closest('.card');
 anchor.parentNode.insertBefore(card,anchor);
 paint();
+paintTestPill();
 
 const prevSave=window.saveState;
-window.saveState=()=>{const ok=prevSave();if(user)soon();return ok};
-window.addEventListener('online',push);
-setInterval(()=>{if(!document.hidden&&user)push()},60000);
-push();
+window.saveState=()=>{tagNewTestBills();const ok=prevSave();if(user)soon();return ok};
+window.addEventListener('online',()=>{push();setTimeout(()=>pullSync(true),2500)});
+setInterval(()=>{if(!document.hidden&&user)pullSync(true)},90000);
+push().then(()=>{if(user)setTimeout(()=>pullSync(true),1500)});
 })();
 </script>
 <style id="premium-finish-2">
