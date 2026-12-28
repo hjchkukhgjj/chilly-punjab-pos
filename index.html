@@ -1857,6 +1857,8 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
         <h1 class="page-title" style="margin:0;">Tables</h1>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
           <button class="btn btn-sm" onclick="openMenuQR()">QR</button>
+          <button class="btn btn-sm" onclick="openTokenBoard()">Tokens</button>
+          <button class="btn btn-sm" onclick="openHappyHour()">Happy Hr <span id="hh-header-dot" style="display:none;width:6px;height:6px;border-radius:999px;background:var(--accent);margin-left:3px;vertical-align:middle;"></span></button>
           <button class="btn btn-sm" onclick="openWaitlist()">Waitlist <span id="tables-wait-badge" class="badge badge-warn" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
           <button class="btn btn-sm" onclick="openOnlineOrders()">Online <span id="tables-online-badge" class="badge-live" style="display:none;">0</span></button>
           <button class="btn btn-sm" onclick="openKDS()">KDS <span id="tables-kds-badge" class="badge badge-green" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
@@ -1902,6 +1904,7 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
         <button class="seg-btn" data-period="weekly">Weekly</button>
         <button class="seg-btn" data-period="monthly">Monthly</button>
       </div>
+      <button class="btn btn-block" style="margin-bottom:12px;border-color:rgba(234,179,8,0.38);color:#eab308;" onclick="downloadWeeklyScorecardPNG()">Download Weekly Owner Scorecard (PNG)</button>
 
       <div class="card">
         <div class="card-head">
@@ -2322,6 +2325,17 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
           <button class="chip" data-g="5" onclick="setGroupSplit(5)">÷ 5</button>
           <button class="chip" data-g="6" onclick="setGroupSplit(6)">÷ 6</button>
         </div>
+        <div style="border-top:1px dashed var(--glass-border);margin-top:10px;padding-top:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="micro-label" style="margin:0;">Split by item (custom share)</span>
+            <span id="item-split-total" class="tabular" style="font-size:12px;font-weight:800;color:var(--accent);">₹0 selected</span>
+          </div>
+          <div id="item-split-list" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button class="btn btn-sm" style="flex:1;" onclick="showItemSplitQR()">Show Selected UPI QR</button>
+            <button class="btn btn-sm" onclick="clearItemSplit()">Clear</button>
+          </div>
+        </div>
       </div>
 
       <div id="pay-udhaar-box" class="card" style="display:none;border-color:rgba(245,158,11,0.38);">
@@ -2675,6 +2689,13 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
         <button class="btn btn-green btn-block btn-sm" onclick="addInventoryItem()">+ Add Stock Item</button>
       </div>
       <button class="btn btn-block" style="margin-bottom:12px;border-color:var(--accent-border);color:var(--accent);" onclick="shareLowStockPO()">WhatsApp Reorder (Low Stock PO)</button>
+      <div id="inv-avt-card" class="card" style="padding:12px 14px;border-color:rgba(234,179,8,0.32);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:13px;">AvT Check (Actual vs Expected)</strong>
+          <span id="avt-status-badge" class="badge badge-green" style="font-size:10px;">Balanced</span>
+        </div>
+        <div id="avt-list" style="font-size:11.5px;color:var(--muted);line-height:1.5;">Based on today's paid bills vs remaining stock.</div>
+      </div>
       <div id="inv-list"></div>
       <div class="card" style="margin-top:12px;">
         <div class="card-head" style="margin-bottom:8px;">
@@ -2918,9 +2939,73 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
       </div>
       <div id="ai-chat-log" class="ai-chat-log"></div>
       <div class="ai-input-row">
+        <input id="ai-bill-file" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleAIBillPhoto(event)" />
+        <button id="ai-cam-btn" class="ai-mic-btn" onclick="document.getElementById('ai-bill-file').click()" aria-label="Scan bill photo" title="Scan supplier bill photo (Gemini Vision)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
         <button id="ai-mic-btn" class="ai-mic-btn" onclick="toggleAIVoice()" aria-label="Voice input" title="Speak a command"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
-        <input id="ai-input" class="input" type="text" placeholder="Ask AI Assistant anything..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();sendAIChat();}" />
+        <input id="ai-input" class="input" type="text" placeholder="Ask AI or scan bill..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();sendAIChat();}" />
         <button class="ai-send-btn" onclick="sendAIChat()" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE PICKUP TOKEN TV BOARD SHEET -->
+  <div id="sheet-token-board" class="sheet-overlay" style="z-index:92;">
+    <div class="sheet" style="height:92vh;height:92dvh;max-width:680px;display:flex;flex-direction:column;background:#050605;">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head" style="background:#050605;">
+        <button class="back-btn" onclick="closeSheet('sheet-token-board')" aria-label="Back">‹</button>
+        <div style="text-align:center;">
+          <h2 class="sheet-title" style="font-size:17px;">Pickup Token Board</h2>
+          <div style="font-size:10.5px;color:var(--accent);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Live Counter TV Mode</div>
+        </div>
+        <button class="btn btn-sm" onclick="renderTokenBoard()">Refresh</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;overflow-y:auto;padding-bottom:16px;">
+        <div style="background:#0e0f0e;border:1px solid rgba(245,158,11,0.32);border-radius:18px;padding:12px;">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:#f59e0b;text-align:center;margin-bottom:10px;">PREPARING</div>
+          <div id="tb-preparing" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div style="background:#0e0f0e;border:1px solid rgba(34,197,94,0.38);border-radius:18px;padding:12px;">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:#22c55e;text-align:center;margin-bottom:10px;">READY FOR PICKUP</div>
+          <div id="tb-ready" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAPPY HOUR & AUTO COMBO ENGINE SHEET -->
+  <div id="sheet-happy-hour" class="sheet-overlay" style="z-index:91;">
+    <div class="sheet">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <button class="back-btn" onclick="closeSheet('sheet-happy-hour')" aria-label="Back">‹</button>
+        <h2 class="sheet-title">Happy Hour & Combos</h2>
+        <span id="hh-status-pill" class="badge badge-dark">Off</span>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;">
+        <div>
+          <div style="font-weight:700;font-size:14px;">Enable Auto Happy Hour</div>
+          <div style="font-size:11.5px;color:var(--muted);">Auto-applies % discount during set hours</div>
+        </div>
+        <button class="chip" id="hh-toggle-btn" onclick="toggleHappyHour()">Off</button>
+      </div>
+      <div class="card">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div class="field" style="margin:0;"><label for="hh-start">Start (24h)</label><input id="hh-start" class="input tabular" type="number" min="0" max="23" value="16" /></div>
+          <div class="field" style="margin:0;"><label for="hh-end">End (24h)</label><input id="hh-end" class="input tabular" type="number" min="1" max="24" value="18" /></div>
+          <div class="field" style="margin:0;"><label for="hh-pct">Off %</label><input id="hh-pct" class="input tabular" type="number" min="1" max="50" value="10" /></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label for="hh-label">Offer Label</label><input id="hh-label" class="input" type="text" placeholder="Happy Hour 4–6 PM" value="Happy Hour" /></div>
+        <button class="btn btn-green btn-block" onclick="saveHappyHour()">Save Happy Hour</button>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">Smart Combos (1-Tap Add)</h3>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Quickly load popular combos straight into Takeaway / active cart:</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-block" style="justify-content:space-between;" onclick="addQuickCombo('veg')"><span>2 Veg Rolls + Mint Chutney</span><strong style="color:var(--accent);">10% Off</strong></button>
+          <button class="btn btn-block" style="justify-content:space-between;" onclick="addQuickCombo('nonveg')"><span>2 Chicken Rolls + Shawarma</span><strong style="color:var(--accent);">10% Off</strong></button>
+          <button class="btn btn-block" style="justify-content:space-between;" onclick="addQuickCombo('momo')"><span>Tandoori Momos + Any Roll</span><strong style="color:var(--accent);">10% Off</strong></button>
+        </div>
       </div>
     </div>
   </div>
@@ -4603,6 +4688,7 @@ let raw = null;
       document.getElementById('pay-udhaar-name').value = obj.customerName || '';
       document.getElementById('pay-udhaar-phone').value = obj.customerPhone || '';
       updatePaymentUI(total);
+      if (typeof renderItemSplit === 'function') renderItemSplit();
       openSheet('sheet-payment');
     }
     function setGroupSplit(n) {
@@ -5435,6 +5521,7 @@ let raw = null;
         `;
       }).join('') : '<div class="muted-center">No stock items yet.</div>';
       renderWasteLog();
+      if (typeof renderAvT === 'function') renderAvT();
     }
     function shareLowStockPO() {
       const low = (state.inventory || []).filter(it => Number(it.qty) <= Number(it.min));
@@ -7264,7 +7351,373 @@ Allowed action objects (leave [] for read-only questions):
     }
 
     function renderCurrent() { ({ home: renderHome, tables: renderTables, bills: renderBills, reports: renderReports, more: renderMore }[currentTab] || renderHome)(); }
-    function renderAll() { renderCurrent(); updateOnlineSyncIndicators(); updateAIStatusUI(); updateWaitBadge(); }
+    /* ========= 1. AI BILL PHOTO SCANNER (GEMINI VISION) ========= */
+    async function handleAIBillPhoto(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (ev.target) ev.target.value = '';
+      if (!file) return;
+      if (!isAIConfigured()) {
+        toast('Add Gemini API key in ⚙ Settings to scan bills!');
+        openAISettings();
+        return;
+      }
+      const cfg = ensureAIConfig();
+      if (cfg.provider !== 'gemini') {
+        toast('Photo bill scanning works with Google Gemini — switch provider in ⚙');
+        return;
+      }
+      aiMessages.push({ role: 'user', text: `📷 Scanning supplier bill: ${file.name}`, time: aiTimeNow() });
+      const thinkIdx = aiMessages.push({ role: 'bot', typing: true, text: '' }) - 1;
+      renderAIChat();
+      try {
+        const b64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read photo'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image'));
+            img.onload = () => {
+              const maxD = 1024;
+              let w = img.width, h = img.height;
+              if (w > maxD || h > maxD) {
+                const s = Math.min(maxD / w, maxD / h);
+                w = Math.round(w * s); h = Math.round(h * s);
+              }
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const key = cleanAIKey(cfg.apiKey);
+        const model = (cfg.model || AI_DEFAULT_MODELS.gemini).trim();
+        const prompt = `Read this supplier/grocery/restaurant bill photo carefully. Extract all raw material items and total expense. Return STRICT JSON ONLY (no markdown):
+{"reply":"short summary of bill & total","actions":[{"type":"add_inventory","name":"Paneer","qty":5,"unit":"kg"},{"type":"add_expense","title":"Supplier Bill","amount":1250,"category":"Ingredients"}]}`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
+        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleaned = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+        const fB = cleaned.indexOf('{'), lB = cleaned.lastIndexOf('}');
+        const parsed = (fB >= 0 && lB > fB) ? JSON.parse(cleaned.slice(fB, lB + 1)) : { reply: cleaned, actions: [] };
+        const actionIds = (parsed.actions || []).map(registerAIAction).filter(Boolean);
+        aiMessages[thinkIdx] = { role: 'bot', text: parsed.reply || 'Bill scanned! Review & confirm below.', time: aiTimeNow(), actions: actionIds };
+      } catch (err) {
+        aiMessages[thinkIdx] = { role: 'bot', text: `Bill scan error: ${err.message}`, time: aiTimeNow(), actions: [] };
+      }
+      persistAIHistory();
+      renderAIChat();
+    }
+
+    /* ========= 2. LIVE PICKUP TOKEN TV BOARD ========= */
+    function openTokenBoard() { renderTokenBoard(); openSheet('sheet-token-board'); }
+    function renderTokenBoard() {
+      const prepEl = document.getElementById('tb-preparing');
+      const readyEl = document.getElementById('tb-ready');
+      if (!prepEl || !readyEl) return;
+      const kots = (state.kots || []).filter(k => k.status !== 'served');
+      const online = (state.onlineOrders || []).filter(o => ['accepted', 'preparing', 'ready'].includes(o.status));
+      const prepItems = [
+        ...kots.filter(k => k.status === 'pending' || k.status === 'preparing').map(k => ({ id: k.id, kind: 'kot', token: `#${k.kotNo}`, sub: k.table })),
+        ...online.filter(o => o.status === 'accepted' || o.status === 'preparing').map(o => ({ id: o.id, kind: 'on', token: `ON-${String(o.orderNumber || o.id).slice(-3)}`, sub: o.customerName || 'Online' }))
+      ];
+      const readyItems = [
+        ...kots.filter(k => k.status === 'ready').map(k => ({ id: k.id, kind: 'kot', token: `#${k.kotNo}`, sub: k.table })),
+        ...online.filter(o => o.status === 'ready').map(o => ({ id: o.id, kind: 'on', token: `ON-${String(o.orderNumber || o.id).slice(-3)}`, sub: o.customerName || 'Online' }))
+      ];
+      const card = (x, isReady) => `
+        <div style="background:${isReady ? 'rgba(34,197,94,0.12)' : 'rgba(245,158,11,0.10)'};border:1px solid ${isReady ? 'rgba(34,197,94,0.35)' : 'rgba(245,158,11,0.3)'};border-radius:14px;padding:12px;text-align:center;">
+          <div class="tabular" style="font-size:28px;font-weight:900;color:${isReady ? '#34e07e' : '#fbbf24'};line-height:1.1;">${escapeHtml(x.token)}</div>
+          <div style="font-size:12px;color:var(--muted);margin:4px 0 8px;">${escapeHtml(x.sub)}</div>
+          <button class="btn btn-sm ${isReady ? 'btn-green' : ''}" style="width:100%;" onclick="${isReady ? `tokenMarkDone('${x.kind}','${x.id}')` : `tokenMarkReady('${x.kind}','${x.id}')`}">${isReady ? 'Picked Up ✓' : 'Mark Ready'}</button>
+        </div>`;
+      prepEl.innerHTML = prepItems.length ? prepItems.map(x => card(x, false)).join('') : '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px 0;">None preparing</div>';
+      readyEl.innerHTML = readyItems.length ? readyItems.map(x => card(x, true)).join('') : '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px 0;">None ready yet</div>';
+    }
+    function tokenMarkReady(kind, id) {
+      if (kind === 'kot') {
+        const k = (state.kots || []).find(x => x.id === id);
+        if (k) { k.status = 'ready'; k.onHold = false; }
+      } else {
+        const o = (state.onlineOrders || []).find(x => x.id === id);
+        if (o) o.status = 'ready';
+      }
+      saveState(); tapHaptic(); renderTokenBoard(); renderTables();
+      toast('Token marked READY!');
+    }
+    function tokenMarkDone(kind, id) {
+      if (kind === 'kot') {
+        const k = (state.kots || []).find(x => x.id === id);
+        if (k) k.status = 'served';
+      } else {
+        const o = (state.onlineOrders || []).find(x => x.id === id);
+        if (o) o.status = 'completed';
+      }
+      saveState(); tapHaptic(); renderTokenBoard(); renderTables();
+      toast('Token completed!');
+    }
+
+    /* ========= 3. HAPPY HOUR & SMART COMBOS ========= */
+    function ensureHappyHour() {
+      if (!state.happyHour) state.happyHour = { enabled: false, start: 16, end: 18, pct: 10, label: 'Happy Hour' };
+      return state.happyHour;
+    }
+    function isHappyHourActive() {
+      const hh = ensureHappyHour();
+      if (!hh.enabled) return false;
+      const h = new Date().getHours();
+      return h >= Number(hh.start) && h < Number(hh.end);
+    }
+    function updateHappyHourUI() {
+      const hh = ensureHappyHour();
+      const active = isHappyHourActive();
+      const dot = document.getElementById('hh-header-dot');
+      if (dot) dot.style.display = active ? 'inline-block' : 'none';
+      const pill = document.getElementById('hh-status-pill');
+      if (pill) {
+        pill.textContent = active ? `LIVE · ${hh.pct}% Off` : (hh.enabled ? `Scheduled (${hh.start}-${hh.end}h)` : 'Off');
+        pill.className = `badge ${active ? 'badge-green' : (hh.enabled ? 'badge-warn' : 'badge-dark')}`;
+      }
+      const tb = document.getElementById('hh-toggle-btn');
+      if (tb) { tb.textContent = hh.enabled ? 'On' : 'Off'; tb.classList.toggle('active', !!hh.enabled); }
+    }
+    function openHappyHour() {
+      const hh = ensureHappyHour();
+      const st = document.getElementById('hh-start'); if (st) st.value = hh.start;
+      const en = document.getElementById('hh-end'); if (en) en.value = hh.end;
+      const pc = document.getElementById('hh-pct'); if (pc) pc.value = hh.pct;
+      const lb = document.getElementById('hh-label'); if (lb) lb.value = hh.label || 'Happy Hour';
+      updateHappyHourUI();
+      openSheet('sheet-happy-hour');
+    }
+    function toggleHappyHour() {
+      const hh = ensureHappyHour();
+      hh.enabled = !hh.enabled;
+      saveState(); updateHappyHourUI(); tapHaptic();
+      toast(hh.enabled ? 'Happy Hour enabled!' : 'Happy Hour paused');
+    }
+    function saveHappyHour() {
+      const hh = ensureHappyHour();
+      hh.start = Math.max(0, Math.min(23, Number(document.getElementById('hh-start').value) || 16));
+      hh.end = Math.max(1, Math.min(24, Number(document.getElementById('hh-end').value) || 18));
+      hh.pct = Math.max(1, Math.min(50, Number(document.getElementById('hh-pct').value) || 10));
+      hh.label = (document.getElementById('hh-label').value || '').trim() || 'Happy Hour';
+      saveState(); updateHappyHourUI(); closeSheet('sheet-happy-hour');
+      toast(`Saved ${hh.label} (${hh.pct}% off)`);
+    }
+    function addQuickCombo(kind) {
+      const findDish = (kw, vegOnly = false) => state.menu.find(m => m.avail !== false && (!vegOnly || m.veg) && m.name.toLowerCase().includes(kw)) || state.menu.find(m => m.avail !== false && (!vegOnly || m.veg));
+      const picks = [];
+      if (kind === 'veg') {
+        const d1 = findDish('paneer', true); if (d1) picks.push({ d: d1, q: 2 });
+        const d2 = findDish('chutney') || findDish('mayo'); if (d2) picks.push({ d: d2, q: 1 });
+      } else if (kind === 'nonveg') {
+        const d1 = findDish('chicken roll'); if (d1) picks.push({ d: d1, q: 2 });
+        const d2 = findDish('shawarma'); if (d2) picks.push({ d: d2, q: 1 });
+      } else {
+        const d1 = findDish('momos'); if (d1) picks.push({ d: d1, q: 1 });
+        const d2 = findDish('roll'); if (d2) picks.push({ d: d2, q: 1 });
+      }
+      if (!picks.length) { toast('No matching combo items available'); return; }
+      const target = activeOrderTarget && activeOrderTarget !== 'takeaway' ? (state.tables.find(t => t.id === activeOrderTarget) || state.takeawayCart) : state.takeawayCart;
+      if (!Array.isArray(target.items)) target.items = [];
+      picks.forEach(p => {
+        const ex = target.items.find(x => x.id === p.d.id);
+        if (ex) ex.qty += p.q; else target.items.push({ id: p.d.id, name: p.d.name, price: p.d.price, qty: p.q, note: 'Combo' });
+      });
+      const sub = picks.reduce((s, p) => s + p.d.price * p.q, 0);
+      target.discount = Math.max(Number(target.discount) || 0, Math.round(sub * 0.1));
+      saveState(); closeSheet('sheet-happy-hour');
+      openOrderSheet(activeOrderTarget || 'takeaway');
+      toast('Smart Combo added (10% off)!');
+    }
+
+    /* ========= 4. ACTUAL VS THEORETICAL (AvT) STOCK CHECK ========= */
+    function renderAvT() {
+      const listEl = document.getElementById('avt-list');
+      const badge = document.getElementById('avt-status-badge');
+      if (!listEl) return;
+      const inv = state.inventory || [];
+      if (!inv.length) {
+        listEl.innerHTML = 'Add raw materials below to track Actual vs Expected usage.';
+        if (badge) { badge.textContent = 'Ready'; badge.className = 'badge badge-dark'; }
+        return;
+      }
+      const todayBills = state.bills.filter(b => b.status === 'paid' && isSameDay(b.date, new Date()));
+      const expectedUse = { roti: 0, chicken: 0, paneer: 0, momos: 0, mayo: 0 };
+      todayBills.forEach(b => (b.items || []).forEach(it => {
+        const nm = (it.name || '').toLowerCase(); const q = Number(it.qty) || 1;
+        if (nm.includes('rumali') || nm.includes('kathi') || nm.includes('roll') || nm.includes('shawarma')) expectedUse.roti += q;
+        if (nm.includes('chicken')) expectedUse.chicken += 0.12 * q;
+        if (nm.includes('paneer')) expectedUse.paneer += 0.1 * q;
+        if (nm.includes('momos')) expectedUse.momos += 0.15 * q;
+        if (nm.includes('mayo')) expectedUse.mayo += 0.05 * q;
+      }));
+      const rows = [];
+      let lowFlag = 0;
+      Object.entries(expectedUse).forEach(([kw, used]) => {
+        const it = inv.find(x => (x.name || '').toLowerCase().includes(kw));
+        if (!it) return;
+        const u = Math.round(used * 100) / 100;
+        const low = Number(it.qty) <= Number(it.min);
+        if (low) lowFlag++;
+        rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--glass-border);"><span>${escapeHtml(it.name)}</span><span class="tabular">Exp. used: <strong>${u}</strong> · Actual left: <strong style="color:${low ? 'var(--danger-text)' : 'var(--accent)'};">${it.qty} ${escapeHtml(it.unit)}</strong></span></div>`);
+      });
+      listEl.innerHTML = rows.length ? rows.join('') : 'No matching Roti/Chicken/Paneer/Momos items tracked yet.';
+      if (badge) {
+        badge.textContent = lowFlag > 0 ? `${lowFlag} Check` : 'Balanced';
+        badge.className = `badge ${lowFlag > 0 ? 'badge-warn' : 'badge-green'}`;
+      }
+    }
+
+    /* ========= 5. WEEKLY OWNER SCORECARD (SHAREABLE PNG) ========= */
+    function downloadWeeklyScorecardPNG() {
+      const bills = state.bills.filter(b => b.status === 'paid' && inDays(b.date, 7));
+      const prevBills = state.bills.filter(b => b.status === 'paid' && inDays(b.date, 14) && !inDays(b.date, 7));
+      const totalSale = bills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const prevSale = prevBills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const growth = prevSale > 0 ? Math.round(((totalSale - prevSale) / prevSale) * 100) : (totalSale > 0 ? 100 : 0);
+      const exp = state.expenses.filter(e => inDays(e.date, 7)).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const waste = (state.wasteLog || []).filter(w => inDays(w.date, 7)).reduce((s, w) => s + Number(w.loss || 0), 0);
+      const profit = Math.round(totalSale - exp - waste);
+      const dishMap = {};
+      bills.forEach(b => (b.items || []).forEach(i => { dishMap[i.name] = (dishMap[i.name] || 0) + (i.qty || 1); }));
+      const top3 = Object.entries(dishMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+      const W = 720, H = 900;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#090a09'); g.addColorStop(0.5, '#0f120f'); g.addColorStop(1, '#050605');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(234,179,8,0.45)'; ctx.lineWidth = 4; ctx.strokeRect(20, 20, W - 40, H - 40);
+
+      ctx.fillStyle = '#eab308'; ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('WEEKLY OWNER SCORECARD', W / 2, 76);
+      ctx.fillStyle = '#f5f5f5'; ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(state.settings.name || 'CHILLY PUNJAB', W / 2, 128);
+      ctx.fillStyle = '#8a8e8b'; ctx.font = '600 17px "JetBrains Mono", monospace';
+      ctx.fillText(`Last 7 Days · ${fmtDateShort(new Date().toISOString())}`, W / 2, 162);
+
+      // Big Sales Box
+      ctx.fillStyle = '#131613'; ctx.fillRect(52, 202, W - 104, 172);
+      ctx.strokeStyle = 'rgba(52,224,126,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(52, 202, W - 104, 172);
+      ctx.fillStyle = '#939894'; ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('TOTAL 7-DAY SALES', W / 2, 244);
+      ctx.fillStyle = '#34e07e'; ctx.font = '800 66px "JetBrains Mono", monospace';
+      ctx.fillText(`₹${totalSale.toLocaleString('en-IN')}`, W / 2, 316);
+      ctx.fillStyle = growth >= 0 ? '#34e07e' : '#f87171'; ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${growth >= 0 ? '▲' : '▼'} ${Math.abs(growth)}% vs previous week · ${bills.length} bills`, W / 2, 352);
+
+      // 3 KPI Boxes
+      const kpis = [['EXPENSES', `₹${exp}`, '#f5f5f5'], ['WASTE LOSS', `₹${waste}`, '#f87171'], ['NET PROFIT', `₹${profit}`, '#eab308']];
+      kpis.forEach((k, i) => {
+        const bx = 52 + i * 212;
+        ctx.fillStyle = '#121412'; ctx.fillRect(bx, 404, 192, 120);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, 404, 192, 120);
+        ctx.fillStyle = '#8a8e8b'; ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(k[0], bx + 96, 444);
+        ctx.fillStyle = k[2]; ctx.font = '800 30px "JetBrains Mono", monospace';
+        ctx.fillText(k[1], bx + 96, 492);
+      });
+
+      // Top 3 Dishes
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#eab308'; ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('TOP SELLING DISHES', 64, 586);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.moveTo(64, 602); ctx.lineTo(W - 64, 602); ctx.stroke();
+      if (top3.length) {
+        top3.forEach(([nm, qty], i) => {
+          ctx.fillStyle = '#f5f5f5'; ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'left'; ctx.fillText(`${i + 1}. ${nm.slice(0, 26)}`, 64, 650 + i * 48);
+          ctx.fillStyle = '#34e07e'; ctx.font = '800 22px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right'; ctx.fillText(`${qty} sold`, W - 64, 650 + i * 48);
+        });
+      } else {
+        ctx.fillStyle = '#8a8e8b'; ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('No sales recorded this week yet.', 64, 652);
+      }
+
+      ctx.textAlign = 'center'; ctx.fillStyle = '#555956'; ctx.font = '600 14px "JetBrains Mono", monospace';
+      ctx.fillText('Generated by Chilly Punjab POS · Executive Report', W / 2, H - 46);
+
+      c.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `ChillyPunjab_Weekly_Scorecard.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        toast('Weekly Scorecard PNG saved!');
+      }, 'image/png');
+    }
+
+    /* ========= 6. SPLIT-BY-ITEM BILLING (TOAST STYLE) ========= */
+    let selectedSplitIdx = new Set();
+    function getActivePayCart() {
+      return activeOrderTarget === 'takeaway' ? state.takeawayCart : (state.tables.find(t => t.id === activeOrderTarget) || state.takeawayCart);
+    }
+    function renderItemSplit() {
+      const listEl = document.getElementById('item-split-list');
+      const totEl = document.getElementById('item-split-total');
+      if (!listEl) return;
+      selectedSplitIdx = new Set();
+      const cart = getActivePayCart();
+      const items = (cart && cart.items) || [];
+      if (!items.length) { listEl.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">No items.</div>'; if (totEl) totEl.textContent = '₹0 selected'; return; }
+      listEl.innerHTML = items.map((it, idx) => `
+        <label style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:var(--glass-2);font-size:12px;cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" onchange="toggleItemSplit(${idx}, this.checked)" /> ${escapeHtml(it.name)} ×${it.qty}</span>
+          <strong class="tabular">₹${Math.round(it.price * it.qty)}</strong>
+        </label>
+      `).join('');
+      if (totEl) totEl.textContent = '₹0 selected';
+    }
+    function toggleItemSplit(idx, checked) {
+      if (checked) selectedSplitIdx.add(idx); else selectedSplitIdx.delete(idx);
+      const cart = getActivePayCart();
+      const sum = [...selectedSplitIdx].reduce((s, i) => {
+        const it = cart.items[i];
+        return s + (it ? Math.round(it.price * it.qty) : 0);
+      }, 0);
+      const totEl = document.getElementById('item-split-total');
+      if (totEl) totEl.textContent = `₹${sum} selected`;
+    }
+    function clearItemSplit() {
+      selectedSplitIdx.clear();
+      document.querySelectorAll('#item-split-list input[type="checkbox"]').forEach(cb => cb.checked = false);
+      const totEl = document.getElementById('item-split-total');
+      if (totEl) totEl.textContent = '₹0 selected';
+    }
+    function showItemSplitQR() {
+      const cart = getActivePayCart();
+      const sum = [...selectedSplitIdx].reduce((s, i) => {
+        const it = cart.items[i];
+        return s + (it ? Math.round(it.price * it.qty) : 0);
+      }, 0);
+      if (sum <= 0) { toast('Select at least 1 item first!'); return; }
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(state.settings.upi || '')}&pn=${encodeURIComponent(state.settings.name || 'Chilly Punjab')}&am=${sum}&cu=INR`;
+      const qrBox = document.getElementById('pay-qr-wrap');
+      if (qrBox && typeof generateQRSvg === 'function') {
+        qrBox.innerHTML = generateQRSvg(upiUrl);
+        document.getElementById('pay-upi-box').style.display = 'block';
+        const upiAmt = document.getElementById('pay-upi-amt');
+        if (upiAmt) upiAmt.textContent = `₹${sum} (Selected items)`;
+      }
+      toast(`UPI QR ready for ₹${sum}!`);
+    }
+
+    function renderAll() { renderCurrent(); updateOnlineSyncIndicators(); updateAIStatusUI(); updateWaitBadge(); updateHappyHourUI(); }
     applyTheme();
     renderAll();
     startOnlinePolling();
