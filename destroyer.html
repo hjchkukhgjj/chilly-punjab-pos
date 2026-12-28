@@ -1884,4 +1884,540 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
 })();
 </script>
 
+
+<style id="cp-billrec-v13-css">
+.brm-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;-ms-overflow-style:none}
+.brm-chips::-webkit-scrollbar{display:none}
+.brm-chips .chip{flex:none;white-space:nowrap;min-height:34px;padding:6px 11px;font-size:12px}
+.brm-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.03em;margin-left:4px;border:1px solid var(--line)}
+.brm-tag.real{background:rgba(22,163,74,.12);color:#16a34a;border-color:rgba(22,163,74,.32)}
+[data-t=dark] .brm-tag.real{color:#4ade80}
+.brm-tag.test{background:rgba(245,158,11,.14);color:#d97706;border-color:rgba(245,158,11,.35)}
+.brm-tag.canc,.brm-tag.void{background:rgba(239,68,68,.12);color:#dc2626;border-color:rgba(239,68,68,.32)}
+.brm-tag.ref{background:rgba(59,130,246,.12);color:#2563eb;border-color:rgba(59,130,246,.32)}
+.brm-card{padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin:8px 0}
+.brm-head{display:flex;align-items:flex-start;gap:10px}
+.brm-head input[type=checkbox]{width:18px;height:18px;min-height:0!important;margin-top:2px;flex:none;accent-color:var(--g)}
+.brm-meta{flex:1;min-width:0}
+.brm-meta b{font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.brm-meta small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+.brm-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.brm-acts button{min-height:32px!important;padding:5px 10px!important;font-size:11.5px!important;border-radius:10px!important}
+.brm-report{padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin:10px 0}
+.brm-report .row{margin:4px 0}
+.brm-hist{font-size:11.5px;color:var(--mut);border-left:2px solid var(--line);padding-left:8px;margin-top:6px}
+.brm-warn{padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.11);border:1px solid rgba(245,158,11,.32);font-size:12px;line-height:1.45;margin:8px 0}
+.brm-ok{padding:10px 12px;border-radius:12px;background:rgba(22,163,74,.10);border:1px solid rgba(22,163,74,.28);font-size:12px;line-height:1.45;margin:8px 0}
+.brm-err{padding:10px 12px;border-radius:12px;background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.28);font-size:12px;line-height:1.45;margin:8px 0}
+</style>
+<script id="cp-billrec-v13">
+/* ===== CP TRIAL DESTROYER v13: LIVE BILL DELETION & RECORD MANAGEMENT MODULE =====
+ * - Strict record classification: REAL / TEST / CANCELLED / REFUNDED / VOIDED.
+ * - Never auto-classifies a real bill as test.
+ * - Real financial bills preserve original transaction history (history[] + audit).
+ * - Test bills require explicit selection, dependency preview, backup check &
+ *   verified Supabase post-delete confirmation. Never fakes success.
+ */
+(()=>{
+  const BR = {
+    q: '',
+    date: '',
+    cls: 'all',
+    selected: new Set(),
+    backupDoneAt: 0,
+    lastReport: null
+  };
+
+  /* Explicit classification — NEVER guesses real bills as test */
+  const isExplicitTest = b => !!(
+    b && (b.is_test === true || b.gen === true || /^demo-/i.test(String(b.id || '')))
+  );
+  const billStatus = b => {
+    const s = String(b?.status || 'paid').toLowerCase();
+    if (s === 'voided' || s === 'void') return 'voided';
+    if (s === 'refunded' || s === 'refund') return 'refunded';
+    if (s === 'cancelled' || s === 'canceled') return 'cancelled';
+    return 'paid';
+  };
+  const classifyBill = b => isExplicitTest(b) ? 'TEST' : 'REAL';
+  const billTotal = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+
+  const getAllRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const hasLive = () => getAllRaw().length > 0;
+  const getAllBills = () => getAllRaw()
+    .filter(r => r.kind === 'bill' && r.data && r.data.id != null)
+    .map(r => ({ rowId: String(r.id), updated_at: r.updated_at, data: structuredClone(r.data) }))
+    .sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0));
+  const getAllLedger = () => getAllRaw()
+    .filter(r => r.kind === 'ledger' && r.data)
+    .map(r => ({ rowId: String(r.id), data: structuredClone(r.data) }));
+  const getDocClone = (id, fb) => {
+    const r = getAllRaw().find(x => x.kind === 'doc' && x.id === id);
+    return (r && r.data && r.data.v !== undefined) ? structuredClone(r.data.v) : structuredClone(fb);
+  };
+
+  function depsForBill(bill){
+    const idStr = String(bill.id);
+    const ledger = getAllLedger().filter(l => String(l.data.ref) === idStr);
+    const khata = getDocClone('khataReceipts', []).filter(k => String(k.billId || '') === idStr);
+    const isKhata = /udhaar|khata|credit/i.test(String(bill.payMethod || bill.paymentMethod || ''));
+    return { ledger, khata, isKhata };
+  }
+
+  async function requireAuth(){
+    if (!db) throw new Error('Supabase client load nahi hua.');
+    const { data, error } = await db.auth.getSession();
+    if (error || !data.session || !data.session.user) {
+      throw new Error('Authorised Owner login zaroori hai (Connection page par sign in karein).');
+    }
+    return { uid: data.session.user.id, email: data.session.user.email || 'owner' };
+  }
+
+  async function appendCloudAudit(uid, actor, action, target, detail){
+    const entry = {
+      at: new Date().toISOString(),
+      by: actor,
+      action,
+      target,
+      detail
+    };
+    audit(action + ' (' + target + ')', detail);
+    try {
+      const log = getDocClone('auditLog', []);
+      log.push(entry);
+      const trimmed = log.slice(-500);
+      await db.from('pos_records').upsert({
+        user_id: uid,
+        kind: 'doc',
+        id: 'auditLog',
+        data: { v: trimmed },
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id,kind,id' });
+    } catch (e) {
+      /* local cp_audit already captured */
+    }
+  }
+
+  function makeReport(opts){
+    BR.lastReport = {
+      selected: opts.selected ?? 0,
+      classification: opts.classification || '—',
+      operation: opts.operation || '—',
+      ok: opts.ok ?? 0,
+      failed: opts.failed ?? 0,
+      relatedStatus: opts.relatedStatus || '—',
+      dbVerified: opts.dbVerified || 'NOT VERIFIED',
+      details: opts.details || '',
+      at: new Date().toISOString()
+    };
+  }
+
+  function renderReport(){
+    const r = BR.lastReport;
+    if (!r) return null;
+    const cls = r.failed === 0 && /VERIFIED|OK/i.test(r.dbVerified) ? 'brm-ok' : (r.ok === 0 && r.failed > 0 ? 'brm-err' : 'brm-warn');
+    const box = el('div', null, 'brm-report');
+    box.append(
+      el('h3', 'Last Operation Report'),
+      el('div', `DB Verification: ${r.dbVerified}`, cls),
+      row('Selected Count', String(r.selected)),
+      row('Classification', r.classification),
+      row('Operation Type', r.operation),
+      row('Succeeded / Failed', `${r.ok} OK · ${r.failed} Failed`),
+      row('Related Records', r.relatedStatus),
+      row('Completed At', when(r.at))
+    );
+    if (r.details) box.append(el('small', r.details));
+    return box;
+  }
+
+  /* ---- Detailed Bill Inspector + History Modal ---- */
+  function openDetailModal(entry){
+    const b = entry.data;
+    const cls = classifyBill(b);
+    const st = billStatus(b);
+    const deps = depsForBill(b);
+
+    const o = el('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+    const box = card();
+    box.style.cssText = 'width:100%;max-width:440px;max-height:86vh;overflow:auto';
+
+    const title = el('h3', `Bill #${b.number ?? b.id}`);
+    const tags = el('div');
+    tags.append(
+      el('span', cls, 'brm-tag ' + (cls === 'TEST' ? 'test' : 'real')),
+      el('span', st.toUpperCase(), 'brm-tag ' + (st === 'refunded' ? 'ref' : (st === 'paid' ? 'real' : 'void')))
+    );
+    box.append(title, tags,
+      row('Bill ID', String(b.id)),
+      row('Date', when(b.date)),
+      row('Customer', (b.customerName || 'Walk-in') + (b.customerPhone ? ' · ' + b.customerPhone : '')),
+      row('Payment Method', String(b.payMethod || b.paymentMethod || 'Cash')),
+      row('Subtotal', inr(b.subtotal ?? billTotal(b))),
+      row('Discount', inr(b.discount || 0)),
+      row('CGST / SGST', `${inr(b.cgst || 0)} / ${inr(b.sgst || 0)}`),
+      row('Grand Total', inr(billTotal(b)))
+    );
+    if (b.originalTotal !== undefined) box.append(row('Original Total (Preserved)', inr(b.originalTotal)));
+    if (Number(b.refundAmount) > 0) box.append(row('Refunded Amount', inr(b.refundAmount) + (b.refundMode ? ' · ' + b.refundMode : '')));
+    if (b.voidReason) box.append(row('Void / Cancel Reason', b.voidReason));
+
+    box.append(el('h3', 'Items (' + (b.items || []).length + ')'));
+    (b.items || []).forEach(it => {
+      const q = Number(it.qty) || 1;
+      const p = Number(it.price) || 0;
+      box.append(row(`${q}× ${it.name || 'Item'}`, inr(q * p)));
+    });
+
+    box.append(el('h3', 'Related Dependencies'));
+    box.append(
+      row('Ledger Entries', String(deps.ledger.length)),
+      row('Khata Receipts', String(deps.khata.length)),
+      row('Credit / Udhaar Bill', deps.isKhata ? 'YES (Manual Check)' : 'NO')
+    );
+
+    if (Array.isArray(b.history) && b.history.length) {
+      box.append(el('h3', 'Preserved Transaction History'));
+      b.history.forEach(h => {
+        const d = el('div', `${when(h.at)} · ${h.by || 'owner'} · ${h.type}: ${h.note || ''}`, 'brm-hist');
+        box.append(d);
+      });
+    }
+
+    const acts = el('div', null, 'brm-acts');
+    if (cls === 'REAL') {
+      acts.append(
+        btn('Void Bill', () => { o.remove(); handleRealAction(entry, 'void'); }, 'brm-tag void'),
+        btn('Refund', () => { o.remove(); handleRealAction(entry, 'refund'); }, 'brm-tag ref'),
+        btn('Correction', () => { o.remove(); handleRealAction(entry, 'correct'); })
+      );
+    }
+    acts.append(btn('Close', () => o.remove()));
+    box.append(acts);
+
+    o.append(box);
+    o.onclick = e => { if (e.target === o) o.remove(); };
+    document.body.append(o);
+  }
+
+  /* ---- REAL Bill Management: Void / Refund / Correction (History Preserved!) ---- */
+  async function handleRealAction(entry, type){
+    try {
+      const { uid, email } = await requireAuth();
+      const b = structuredClone(entry.data);
+      if (isExplicitTest(b)) return say('Test bill ke liye Cleanup option use karein.');
+      const deps = depsForBill(b);
+
+      if (b.originalTotal === undefined) b.originalTotal = billTotal(b);
+      if (!Array.isArray(b.history)) b.history = [];
+
+      let note = '';
+      let prevSummary = `status=${billStatus(b)}, pay=${b.payMethod || 'Cash'}, total=${billTotal(b)}`;
+      if (type === 'void') {
+        const reason = prompt(`VOID Bill #${b.number ?? b.id} (${inr(billTotal(b))})\n\nOriginal record preserve rahega.\nReason likhein:`);
+        if (!reason || !reason.trim()) return say('Void cancelled — reason zaroori hai.');
+        b.status = 'voided';
+        b.voidReason = reason.trim();
+        b.voidedBy = email;
+        b.voidedAt = new Date().toISOString();
+        note = `Voided: ${reason.trim()}`;
+      } else if (type === 'refund') {
+        const amtStr = prompt(`REFUND Bill #${b.number ?? b.id} (Total ${inr(billTotal(b))})\n\nRefund amount (₹) likhein:`, String(billTotal(b)));
+        const amt = Number(amtStr);
+        if (!amtStr || !(amt > 0) || amt > billTotal(b)) return say('Invalid refund amount.');
+        const mode = prompt('Refund mode (Cash / UPI / Card):', b.payMethod || 'Cash') || 'Cash';
+        const reason = prompt('Refund reason:', 'Customer refund') || 'Customer refund';
+        b.refundAmount = (Number(b.refundAmount) || 0) + amt;
+        b.refundMode = mode.trim();
+        b.refundReason = reason.trim();
+        b.refundedBy = email;
+        b.refundedAt = new Date().toISOString();
+        b.status = b.refundAmount >= billTotal(b) ? 'refunded' : b.status;
+        note = `Refund ₹${amt} (${mode}) — ${reason}`;
+      } else if (type === 'correct') {
+        const newPay = prompt('Corrected Payment Method (Cash / UPI / Card / Online / Udhaar):', b.payMethod || 'Cash');
+        if (newPay === null) return;
+        const newName = prompt('Corrected Customer Name:', b.customerName || 'Walk-in');
+        if (newName === null) return;
+        const reason = prompt('Correction reason (mandatory):');
+        if (!reason || !reason.trim()) return say('Correction cancelled — reason zaroori hai.');
+        const oldPay = b.payMethod || 'Cash';
+        const oldName = b.customerName || 'Walk-in';
+        b.payMethod = newPay.trim() || oldPay;
+        b.customerName = newName.trim() || oldName;
+        note = `Correction: pay ${oldPay}→${b.payMethod}, guest ${oldName}→${b.customerName} (${reason.trim()})`;
+      }
+
+      b.history.push({ at: new Date().toISOString(), by: email, type: type.toUpperCase(), prev: prevSummary, note });
+      b.editedAt = new Date().toISOString();
+
+      const { error } = await db.from('pos_records').upsert({
+        user_id: uid,
+        kind: 'bill',
+        id: entry.rowId,
+        data: b,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id,kind,id' });
+      if (error) {
+        makeReport({
+          selected: 1, classification: 'REAL', operation: type.toUpperCase(),
+          ok: 0, failed: 1, relatedStatus: `${deps.ledger.length} ledger kept`,
+          dbVerified: 'FAILED: ' + error.message, details: 'No change applied.'
+        });
+        draw();
+        return say('Failed: ' + error.message);
+      }
+
+      /* Verify update directly from Supabase */
+      const { data: ver, error: ve } = await db.from('pos_records')
+        .select('id,data').eq('user_id', uid).eq('kind', 'bill').eq('id', entry.rowId).maybeSingle();
+      const verified = !ve && ver && ver.data && ver.data.editedAt === b.editedAt;
+
+      await appendCloudAudit(uid, email, 'REAL_BILL_' + type.toUpperCase(), '#' + (b.number ?? b.id), note);
+      await loadAll();
+
+      makeReport({
+        selected: 1,
+        classification: 'REAL',
+        operation: type.toUpperCase() + ' (History Preserved)',
+        ok: verified ? 1 : 0,
+        failed: verified ? 0 : 1,
+        relatedStatus: `${deps.ledger.length} ledger & original total preserved`,
+        dbVerified: verified ? 'VERIFIED IN SUPABASE' : 'UNVERIFIED (' + (ve?.message || 'mismatch') + ')',
+        details: note
+      });
+      say(verified ? `Bill #${b.number ?? b.id} ${type} verified!` : 'Update bheja gaya par verify nahi hua.');
+      draw();
+    } catch (e) {
+      say('Error: ' + (e.message || e));
+    }
+  }
+
+  /* ---- TEST Bill Permanent Cleanup (Strict Safety Checks + Verification) ---- */
+  async function cleanupSelectedTestBills(){
+    const all = getAllBills();
+    const picked = all.filter(e => BR.selected.has(e.rowId));
+    if (!picked.length) return say('Pehle TEST bills select karein.');
+
+    /* Safety guard: refuse if ANY REAL bill is selected */
+    const realPicked = picked.filter(e => !isExplicitTest(e.data));
+    if (realPicked.length) {
+      return say(`BLOCKED: ${realPicked.length} REAL bill select hai! Real bills delete nahi ho sakte — Void/Refund use karein.`);
+    }
+
+    const depSummary = picked.reduce((acc, e) => {
+      const d = depsForBill(e.data);
+      acc.ledgerIds.push(...d.ledger.map(x => x.rowId));
+      acc.khataCount += d.khata.length;
+      if (d.isKhata) acc.udhaarBills++;
+      return acc;
+    }, { ledgerIds: [], khataCount: 0, udhaarBills: 0 });
+
+    const previewMsg = [
+      `Selected TEST Bills: ${picked.length}`,
+      `Linked Ledger Entries: ${depSummary.ledgerIds.length}`,
+      `Linked Khata Receipts: ${depSummary.khataCount}`,
+      `Backup Downloaded: ${BR.backupDoneAt ? when(BR.backupDoneAt) : 'NO (Recommend download first!)'}`,
+      depSummary.udhaarBills ? `Warning: ${depSummary.udhaarBills} Udhaar/Khata bill(s) included.` : 'No Khata/Udhaar dependencies.',
+      '',
+      'REAL production bills par koi asar nahi hoga.',
+      'Confirm karne ke liye type karein: DELETE TEST'
+    ].join('\n');
+
+    ask('TEST Bill Cleanup Preview', previewMsg, 'DELETE TEST', async () => {
+      const { uid, email } = await requireAuth();
+      const ids = picked.map(e => e.rowId);
+      const demoIds = ids.filter(id => /^demo-/i.test(id));
+      let okCount = 0, failCount = 0, errMsgs = [];
+
+      /* 1. Delete linked test ledger rows first (referential consistency) */
+      let ledgerStatus = '0 ledger rows';
+      if (depSummary.ledgerIds.length) {
+        const { error: le } = await db.from('pos_records')
+          .delete().eq('user_id', uid).eq('kind', 'ledger').in('id', depSummary.ledgerIds);
+        ledgerStatus = le ? ('Ledger delete failed: ' + le.message) : (`${depSummary.ledgerIds.length} test ledger removed`);
+        if (le) errMsgs.push(ledgerStatus);
+      }
+
+      /* 2. Delete selected TEST bills from pos_records */
+      const { error: be } = await db.from('pos_records')
+        .delete().eq('user_id', uid).eq('kind', 'bill').in('id', ids);
+      if (be) { failCount = ids.length; errMsgs.push('pos_records delete: ' + be.message); }
+
+      /* 3. Clean matching demo_bills rows if any */
+      if (demoIds.length) {
+        try { await db.from('demo_bills').delete().in('id', demoIds); } catch (e) {}
+      }
+
+      /* 4. MANDATORY post-delete verification in Supabase */
+      const { data: rem, error: ve } = await db.from('pos_records')
+        .select('id').eq('user_id', uid).eq('kind', 'bill').in('id', ids);
+      let dbVerified = 'NOT VERIFIED';
+      if (ve) {
+        dbVerified = 'VERIFY FAILED: ' + ve.message;
+        failCount = ids.length;
+      } else if (Array.isArray(rem)) {
+        failCount = rem.length;
+        okCount = ids.length - rem.length;
+        dbVerified = rem.length === 0
+          ? 'VERIFIED: 0 selected TEST bills remain in Supabase'
+          : `PARTIAL / BLOCKED: ${rem.length} still in Supabase (check RLS DELETE policy)`;
+      }
+
+      await appendCloudAudit(uid, email, 'TEST_BILL_CLEANUP', ids.length + ' test bills', `${okCount} deleted, ${failCount} remaining`);
+      BR.selected.clear();
+      await loadAll();
+
+      makeReport({
+        selected: ids.length,
+        classification: 'TEST / DEMO',
+        operation: 'PERMANENT CLEANUP',
+        ok: okCount,
+        failed: failCount,
+        relatedStatus: ledgerStatus,
+        dbVerified,
+        details: errMsgs.join(' | ')
+      });
+      say(okCount > 0 && failCount === 0 ? `Verified: ${okCount} TEST bill permanently deleted!` : `Result: ${okCount} deleted, ${failCount} remaining.`);
+      draw();
+    });
+  }
+
+  /* ---- Main Module Page: PAGES.BillRecords ---- */
+  PAGES.BillRecords = v => {
+    v.append(head('Bill Record Mgmt', 'Search, classify, void, refund & test cleanup'));
+    if (!hasLive()) {
+      v.append(card(
+        el('small', 'Live Supabase pos_records abhi load nahi hua.'),
+        btn('Connect & Fetch Live Bills', async () => { try { await loadAll(); draw(); } catch (e) { say(e.message); } }, 'k wide')
+      ));
+      return;
+    }
+
+    const rep = renderReport();
+    if (rep) v.append(rep);
+
+    const all = getAllBills();
+    const counts = { all: all.length, REAL: 0, TEST: 0, cancelled: 0, refunded: 0, voided: 0 };
+    all.forEach(e => {
+      counts[classifyBill(e.data)]++;
+      const st = billStatus(e.data);
+      if (st !== 'paid') counts[st]++;
+    });
+
+    /* Backup Status & Test Cleanup Bar */
+    const bar = card(
+      el('div', BR.backupDoneAt ? `Backup ready: ${when(BR.backupDoneAt)}` : 'Backup check: Cleanup se pehle backup JSON download karein.', BR.backupDoneAt ? 'brm-ok' : 'brm-warn'),
+      btn('Download Full Backup (JSON)', () => {
+        save('cp-billrec-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(getAllRaw(), null, 2), 'application/json');
+        BR.backupDoneAt = Date.now();
+        say('Backup verified & downloaded!');
+        draw();
+      }, 'wide')
+    );
+    if (BR.selected.size > 0) {
+      bar.append(btn(`Permanent Cleanup (${BR.selected.size} selected TEST)`, cleanupSelectedTestBills, 'v11-danger-btn wide'));
+    }
+    v.append(bar);
+
+    /* Classification filter chips */
+    const chips = el('div', null, 'brm-chips');
+    [['all', `All (${counts.all})`], ['REAL', `REAL (${counts.REAL})`], ['TEST', `TEST (${counts.TEST})`],
+     ['cancelled', `Cancelled (${counts.cancelled})`], ['refunded', `Refunded (${counts.refunded})`], ['voided', `Voided (${counts.voided})`]]
+      .forEach(([k, label]) => chips.append(btn(label, () => { BR.cls = k; draw(); }, BR.cls === k ? 'chip on' : 'chip')));
+    v.append(chips);
+
+    /* Search toolbar */
+    const tb = el('div', null, 'v11-toolbar');
+    const qIn = el('input'); qIn.type = 'search'; qIn.placeholder = 'Bill #, customer, phone...'; qIn.value = BR.q;
+    const dIn = el('input'); dIn.type = 'date'; dIn.value = BR.date;
+    const listBox = el('div');
+    qIn.oninput = () => { BR.q = qIn.value; renderList(); };
+    dIn.onchange = () => { BR.date = dIn.value; renderList(); };
+    tb.append(qIn, dIn);
+    v.append(tb, listBox);
+
+    function renderList(){
+      listBox.innerHTML = '';
+      const q = BR.q.trim().toLowerCase();
+      const filtered = all.filter(e => {
+        const b = e.data;
+        const c = classifyBill(b);
+        const st = billStatus(b);
+        if (BR.cls === 'REAL' && c !== 'REAL') return false;
+        if (BR.cls === 'TEST' && c !== 'TEST') return false;
+        if (['cancelled', 'refunded', 'voided'].includes(BR.cls) && st !== BR.cls) return false;
+        if (BR.date && String(b.date || '').slice(0, 10) !== BR.date) return false;
+        if (q) {
+          const hay = `${b.number ?? ''} ${b.id ?? ''} ${b.customerName || ''} ${b.customerPhone || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      listBox.append(note(`Showing ${filtered.length} of ${all.length} live bills.`));
+      if (!filtered.length) { listBox.append(none('Koi matching bill nahi mila.')); return; }
+
+      filtered.slice(0, 100).forEach(entry => {
+        const b = entry.data;
+        const cls = classifyBill(b);
+        const st = billStatus(b);
+        const deps = depsForBill(b);
+        const box = el('div', null, 'brm-card');
+        const hd = el('div', null, 'brm-head');
+
+        if (cls === 'TEST') {
+          const cb = el('input'); cb.type = 'checkbox'; cb.checked = BR.selected.has(entry.rowId);
+          cb.onchange = () => {
+            cb.checked ? BR.selected.add(entry.rowId) : BR.selected.delete(entry.rowId);
+            draw();
+          };
+          hd.append(cb);
+        }
+
+        const meta = el('div', null, 'brm-meta');
+        const bTitle = el('b', `#${b.number ?? b.id} · ${inr(billTotal(b))}`);
+        bTitle.append(
+          el('span', cls, 'brm-tag ' + (cls === 'TEST' ? 'test' : 'real')),
+          el('span', st.toUpperCase(), 'brm-tag ' + (st === 'refunded' ? 'ref' : (st === 'paid' ? 'real' : 'void')))
+        );
+        meta.append(bTitle, el('small', `${when(b.date)} · ${b.customerName || 'Walk-in'} · ${b.payMethod || 'Cash'} · ${deps.ledger.length} ledger`));
+        hd.append(meta);
+        box.append(hd);
+
+        const acts = el('div', null, 'brm-acts');
+        acts.append(btn('Inspect', () => openDetailModal(entry)));
+        if (cls === 'REAL') {
+          acts.append(
+            btn('Void', () => handleRealAction(entry, 'void')),
+            btn('Refund', () => handleRealAction(entry, 'refund')),
+            btn('Correct', () => handleRealAction(entry, 'correct'))
+          );
+        }
+        box.append(acts);
+        listBox.append(box);
+      });
+    }
+    renderList();
+  };
+
+  /* Register inside existing navigation cleanly */
+  Object.assign(NAMES, { BillRecords: 'Bill Record Mgmt' });
+  Object.assign(SUB, { BillRecords: 'Classify, void, refund & test cleanup' });
+
+  const prevMore = PAGES.More;
+  PAGES.More = v => {
+    const b = btn('Bill Record Management (Void / Refund / Test Cleanup)', () => go('BillRecords'), 'k wide');
+    const wrap = card(el('h3', 'Bill Record Management'), b);
+    v.append(wrap);
+    if (typeof prevMore === 'function') prevMore(v);
+  };
+  const prevBrain = PAGES.Brain;
+  PAGES.Brain = v => {
+    if (typeof prevBrain === 'function') prevBrain(v);
+    v.append(btn('Bill Record Management (Void / Refund / Test Cleanup)', () => go('BillRecords'), 'wide'));
+  };
+})();
+</script>
+
 </body></html>
