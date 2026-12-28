@@ -3068,4 +3068,167 @@ nav{grid-template-columns:repeat(4,1fr)!important}
 })();
 </script>
 
+
+<style id="cp-clean-home-v19-css">
+.v19-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}
+.v19-top-l h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.v19-top-l small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+.v19-top-r{display:flex;align-items:center;gap:6px;flex:none}
+.v19-icon-btn{width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:999px!important;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.v19-hero{padding:20px 18px!important;border-radius:24px!important;background:linear-gradient(155deg,#181c22 0%,#0f1115 65%,#0a0c0f 100%)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.10)!important;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)!important;margin:6px 0 12px!important}
+.v19-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.v19-hero-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase}
+.v19-live-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.35);color:#6ee7b7}
+.v19-live-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#34d399;animation:cpV22Live 1.8s infinite ease-in-out}
+.v19-hero-val{font-family:var(--fd);font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1.08;color:#fff;margin:2px 0 6px}
+.v19-hero-sub{font-size:12.5px;color:#a1a8b5;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v19-kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.v19-kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 13px}
+.v19-kpi small{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:3px}
+.v19-kpi b{font-family:var(--fd);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.v19-qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.v19-qa button{min-height:44px!important;font-size:13px!important;font-weight:700!important;border-radius:14px!important}
+</style>
+<script id="cp-clean-home-v19">
+/* ===== v19: CLEAN EXECUTIVE HOME + ALWAYS LIVE BILLS ===== */
+(()=>{
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const hasData = () => getRaw().length > 0;
+  const getDoc = (id, fb) => {
+    const r = getRaw().find(x => x.kind === 'doc' && x.id === id);
+    return (r && r.data && r.data.v !== undefined) ? r.data.v : fb;
+  };
+  const liveBills = () => getRaw().filter(x => x.kind === 'bill' && x.data && !isTestRec(x.data)).map(x => x.data);
+  const amt = b => Number(b.total ?? b.grandTotal ?? 0) || 0;
+  const payKey = b => {
+    const m = String(b.payMethod || b.paymentMethod || 'Cash').toLowerCase();
+    if (m.includes('upi') || m.includes('qr') || m.includes('gpay') || m.includes('phonepe')) return 'UPI';
+    if (m.includes('card') || m.includes('debit')) return 'Card';
+    if (m.includes('khata') || m.includes('udhaar') || m.includes('credit')) return 'Khata';
+    if (m.includes('online') || m.includes('swiggy') || m.includes('zomato')) return 'Online';
+    return 'Cash';
+  };
+  const dayStart = dt => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+  let homeRange = 'today';
+
+  function inR(dateStr, rk){
+    if (rk === 'all') return true;
+    const t = new Date(dateStr || 0).getTime();
+    if (!t || Number.isNaN(t)) return false;
+    const t0 = dayStart(new Date());
+    if (rk === 'today') return t >= t0;
+    if (rk === 'yesterday') return t >= t0 - 86400000 && t < t0;
+    if (rk === '7d') return t >= t0 - 6 * 86400000;
+    if (rk === 'month') {
+      const d = new Date(t), n = new Date();
+      return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+    }
+    return true;
+  }
+
+  /* Replace stacked Home with ONE clean executive dashboard */
+  PAGES.Overview = v => {
+    if (!demo && db && !hasData()) {
+      setTimeout(() => { if (!hasData() && typeof loadAll === 'function') loadAll().then(() => { if (tab === 'Overview') draw(); }).catch(() => {}); }, 80);
+    }
+    const top = el('div', null, 'v19-top');
+    const tl = el('div', null, 'v19-top-l');
+    tl.append(el('h1', 'Chilly Punjab'), el('small', 'Live Owner Console'));
+    const tr = el('div', null, 'v19-top-r');
+    const syncB = btn('↻', () => { if (typeof loadAll === 'function') loadAll().then(() => { say('Synced!'); draw(); }); }, 'v19-icon-btn');
+    syncB.title = 'Sync Live';
+    const thB = btn(document.documentElement.getAttribute('data-t') === 'dark' ? '☀' : '☾', () => {
+      const cur = document.documentElement.getAttribute('data-t') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-t', cur);
+      try { localStorage.setItem('cp_d_theme4', cur); } catch (e) {}
+      draw();
+    }, 'v19-icon-btn');
+    tr.append(syncB, thB);
+    top.append(tl, tr);
+    v.append(top);
+
+    /* Compact single-line range pills */
+    const rBar = el('div', null, 'v11-chips');
+    [['today','Today'],['yesterday','Yesterday'],['7d','7 Days'],['month','Month'],['all','All']].forEach(([k, lbl]) => {
+      rBar.append(btn(lbl, () => { homeRange = k; draw(); }, homeRange === k ? 'chip on' : 'chip'));
+    });
+    v.append(rBar);
+
+    if (!hasData()) {
+      v.append(card(
+        el('h3', 'Connect Live POS Data'),
+        el('small', 'Supabase se live bills load karne ke liye Sync dabayein ya Connection page se login karein.'),
+        btn('Sync Live Data', () => { if (typeof loadAll === 'function') loadAll().then(draw).catch(e => say(e.message)); }, 'k wide'),
+        btn('Open Connection / Login', () => go('Connection'), 'wide')
+      ));
+      return;
+    }
+
+    const allB = liveBills();
+    const selB = allB.filter(b => inR(b.date, homeRange));
+    const activeB = selB.filter(b => !isCanc(b) && String(b.status||'').toLowerCase() !== 'voided');
+    const cancCount = selB.length - activeB.length;
+    const totalSales = activeB.reduce((s, b) => s + amt(b), 0);
+    const avg = activeB.length ? totalSales / activeB.length : 0;
+
+    /* Today vs Yesterday delta */
+    const t0 = dayStart(new Date());
+    const tSum = allB.filter(b => !isCanc(b) && String(b.status||'').toLowerCase() !== 'voided' && inR(b.date,'today')).reduce((s,b)=>s+amt(b),0);
+    const ySum = allB.filter(b => !isCanc(b) && String(b.status||'').toLowerCase() !== 'voided' && inR(b.date,'yesterday')).reduce((s,b)=>s+amt(b),0);
+    const deltaTxt = ySum > 0 ? (`${tSum >= ySum ? '▲ +' : '▼ '}${Math.round(((tSum - ySum)/ySum)*100)}% vs yest`) : '';
+
+    /* Executive Obsidian Hero Card */
+    const hero = el('div', null, 'v19-hero');
+    const ht = el('div', null, 'v19-hero-top');
+    ht.append(el('span', 'Verified Sales', 'v19-hero-lbl'), el('span', 'LIVE', 'v19-live-pill'));
+    const hs = el('div', null, 'v19-hero-sub');
+    hs.append(el('span', `${activeB.length} bills · Avg ${inr(avg)}${cancCount ? ` · ${cancCount} void/canc` : ''}`));
+    if (deltaTxt) hs.append(el('span', deltaTxt, 'v17-delta ' + (tSum >= ySum ? 'up' : 'dn')));
+    hero.append(ht, el('div', inr(totalSales), 'v19-hero-val'), hs);
+    v.append(hero);
+
+    /* Quick 2x2 Action Strip */
+    const qa = el('div', null, 'v19-qa');
+    qa.append(
+      btn('Manage / Delete Bills', () => go('BillRecords'), 'k'),
+      btn('CP Brain Control', () => go('Brain')),
+      btn('Owner Intel', () => go('OwnerIntel')),
+      btn('Cash Drawer Recon', () => go('CashRecon'))
+    );
+    v.append(qa);
+
+    /* KPI 2x3 Grid */
+    const pay = { Cash: 0, UPI: 0, Card: 0, Online: 0, Khata: 0 };
+    activeB.forEach(b => { const k = payKey(b); pay[k] = (pay[k] || 0) + amt(b); });
+    const expTotal = (getDoc('expenses', []) || []).filter(e => inR(e.date || e.createdAt, homeRange)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const khataDue = (getDoc('customers', []) || []).reduce((s, c) => s + (Number(c.due ?? c.balance) || 0), 0);
+
+    const kg = el('div', null, 'v19-kpi-grid');
+    [['Cash', pay.Cash], ['UPI', pay.UPI], ['Card', pay.Card], ['Online', pay.Online], ['Expenses', expTotal], ['Khata Due', khataDue]].forEach(([lbl, val]) => {
+      const k = el('div', null, 'v19-kpi');
+      k.append(el('small', lbl), el('b', inr(val)));
+      kg.append(k);
+    });
+    v.append(kg);
+
+    /* Recent Live Bills (tap to open Bill Record Management) */
+    const rec = [...selB].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 6);
+    v.append(el('h3', 'Recent Bills'));
+    if (!rec.length) v.append(none('Is range mein koi bill nahi hai.'));
+    rec.forEach(b => {
+      const st = isCanc(b) ? ' · CANCELLED' : (String(b.status||'').toLowerCase()==='voided' ? ' · VOIDED' : '');
+      const r = row(`#${b.number ?? b.id} · ${b.customerName || 'Walk-in'} · ${payKey(b)}${st}`, inr(amt(b)));
+      r.style.cursor = 'pointer';
+      r.onclick = () => go('BillRecords');
+      v.append(r);
+    });
+  };
+
+  /* Redirect legacy Test Bills tab straight to live Bill Record Management */
+  PAGES.Bills = v => {
+    if (typeof PAGES.BillRecords === 'function') return PAGES.BillRecords(v);
+  };
+})();
+</script>
+
 </body></html>
