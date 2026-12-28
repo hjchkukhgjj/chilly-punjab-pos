@@ -9377,6 +9377,278 @@ body:has(#sheet-incoming-order.open) .online-alert-banner{display:none!important
 html[data-theme="dark"] body .hero-card{background:linear-gradient(160deg,#242424,#0a0a0a 75%)!important}
 body:has(#sheet-incoming-order.open) .toast{display:none!important}
 </style>
+<style id="night-theme-luxe">
+/* ===== EXECUTIVE OBSIDIAN & TITANIUM NIGHT THEME (dark mode only; light mode untouched) ===== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07080a;
+  --app-bg: #07080a;
+  --glass: #101215;
+  --glass-strong: #15181d;
+  --glass-2: #171a20;
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-border-green: rgba(52, 211, 153, 0.28);
+  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --glass-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.9);
+  --input-bg: #0b0d10;
+  --text: #f3f4f6;
+  --muted: #8f96a3;
+  --subtle: #5f6673;
+  --accent: #34d399;
+  --accent-bright: #5eead4;
+  --accent-soft: rgba(52, 211, 153, 0.12);
+  --accent-border: rgba(52, 211, 153, 0.26);
+  --pill-bg: #f1f3f5;
+  --pill-text: #0b0d10;
+  --nav-bg: rgba(19, 22, 27, 0.88);
+  --nav-border: rgba(255, 255, 255, 0.11);
+  --nav-active-bg: #f1f3f5;
+  --nav-active-icon: #0b0d10;
+  --nav-icon: #7f8794;
+  --hero-text: #f8fafc;
+  --hero-muted: #98a0ae;
+  --hero-tile: rgba(255, 255, 255, 0.038);
+  --hero-tile-border: rgba(255, 255, 255, 0.085);
+  --sheet-bg: #0e1014;
+  --grid-line: rgba(255, 255, 255, 0.06);
+  --btn-sec-bg: #171a20;
+  --btn-sec-border: rgba(255, 255, 255, 0.10);
+  --danger-text: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.10);
+  --danger-border: rgba(239, 68, 68, 0.28);
+  --cash-line: #8f96a3;
+  --online-line: #f3f4f6;
+  --bar-fill: #e5e7eb;
+  --running-bg: #12151a;
+  --running-border: rgba(243, 244, 246, 0.55);
+  --printed-border: rgba(143, 150, 163, 0.45);
+  --pop-bg: #111318;
+  --pop-fg: #f3f4f6;
+  --pop-sub: #8f96a3;
+  --pop-line: rgba(255, 255, 255, 0.10);
+}
+
+/* Deep midnight canvas with ultra-subtle ambient top light */
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(120% 52% at 50% -10%, rgba(255, 255, 255, 0.045) 0%, rgba(7, 8, 10, 0) 60%),
+    #07080a !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .app-shell {
+  background: transparent !important;
+}
+
+/* Brushed smoked-titanium Executive Hero Card */
+html[data-theme="dark"] body .hero-card {
+  background:
+    radial-gradient(130% 90% at 92% 0%, rgba(52, 211, 153, 0.09) 0%, transparent 52%),
+    radial-gradient(100% 70% at 0% 0%, rgba(255, 255, 255, 0.065) 0%, transparent 55%),
+    linear-gradient(155deg, #1b1f26 0%, #111419 48%, #0a0c0f 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.115) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 24px 54px -22px rgba(0, 0, 0, 0.92) !important;
+}
+html[data-theme="dark"] body .hero-card .hero-tile,
+html[data-theme="dark"] body .hero-card .hero-kpi {
+  background: rgba(255, 255, 255, 0.036) !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+html[data-theme="dark"] body .hero-card .live-pill,
+html[data-theme="dark"] body .hero-card .hero-live {
+  background: rgba(52, 211, 153, 0.13) !important;
+  border: 1px solid rgba(52, 211, 153, 0.30) !important;
+  color: #6ee7b7 !important;
+}
+
+/* Layered obsidian cards with crisp titanium specular rim */
+html[data-theme="dark"] :is(.card, .bill-card, .table-card, .kpi-card, .stat-card) {
+  background: linear-gradient(180deg, #13161b 0%, #0f1115 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.078) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px -18px rgba(0, 0, 0, 0.88) !important;
+}
+html[data-theme="dark"] .table-card.running,
+html[data-theme="dark"] .table-card.occupied {
+  background: linear-gradient(180deg, #171c22 0%, #111419 100%) !important;
+  border-color: rgba(243, 244, 246, 0.32) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 14px 32px -16px rgba(0, 0, 0, 0.9) !important;
+}
+html[data-theme="dark"] .table-card.printed {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+/* Satin platinum primary buttons (refined, never harsh neon or blinding white) */
+html[data-theme="dark"] body :is(.btn-green, .btn-primary) {
+  background: linear-gradient(180deg, #f8fafc 0%, #e6e9ee 100%) !important;
+  color: #0b0d10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 20px -12px rgba(0, 0, 0, 0.85) !important;
+}
+html[data-theme="dark"] body :is(.btn-soft, .btn-sec, .btn-secondary, .icon-btn) {
+  background: #16191f !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(255, 255, 255, 0.095) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html[data-theme="dark"] body .btn-danger {
+  background: rgba(239, 68, 68, 0.11) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(239, 68, 68, 0.28) !important;
+}
+
+/* Chips & horizontal tool-strip pills */
+html[data-theme="dark"] :is(.chip, .tool-pill, .seg-btn) {
+  background: #14171c !important;
+  color: #c8ced9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+}
+html[data-theme="dark"] :is(.chip.active, .tool-pill.active, .seg-btn.active) {
+  background: #f1f3f5 !important;
+  color: #0b0d10 !important;
+  border-color: #f1f3f5 !important;
+}
+html[data-theme="dark"] .tool-pill svg {
+  color: #cbd2de !important;
+}
+
+/* Crisp recessed dark inputs */
+html[data-theme="dark"] :is(input, select, textarea, .input) {
+  background-color: #0b0d10 !important;
+  color: #f3f4f6 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] :is(input, select, textarea, .input)::placeholder {
+  color: #626977 !important;
+}
+html[data-theme="dark"] :is(input, select, textarea, .input):focus {
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  outline: 2px solid rgba(52, 211, 153, 0.18) !important;
+}
+
+/* Smoked-graphite bottom nav curve & floating platinum pill */
+html[data-theme="dark"] .curve-bg path {
+  fill: #13161b !important;
+  stroke: rgba(255, 255, 255, 0.115) !important;
+  stroke-width: 1 !important;
+}
+html[data-theme="dark"] .curve-dot {
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e6ec 100%) !important;
+  color: #0b0d10 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 10px 26px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="dark"] .bottom-nav-wrap::before {
+  background: linear-gradient(transparent, #07080a 62%) !important;
+}
+html[data-theme="dark"] body .bottom-nav.curve .nav-btn:not(.active) {
+  color: #7c8492 !important;
+}
+
+/* Elevated dark sheets, modals & Spotlight Quick Command Dock */
+html[data-theme="dark"] .sheet-overlay {
+  background: rgba(3, 4, 6, 0.72) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+html[data-theme="dark"] .sheet-overlay .sheet {
+  background: linear-gradient(180deg, #13161b 0%, #0d0f13 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 -22px 60px rgba(0, 0, 0, 0.85) !important;
+}
+html[data-theme="dark"] .sheet-grab {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+html[data-theme="dark"] .cmd-row {
+  background: #16191f !important;
+  border-color: rgba(255, 255, 255, 0.075) !important;
+}
+html[data-theme="dark"] .cmd-kbd {
+  background: #0b0d10 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #a1a8b5 !important;
+}
+
+/* More screen grouped lists & crisp icon wells (fix muddy green-on-black) */
+html[data-theme="dark"] #screen-more .group {
+  background: linear-gradient(180deg, #13161b 0%, #0f1115 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.078) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+}
+html[data-theme="dark"] #screen-more .group > button + button,
+html[data-theme="dark"] #pro-menu > button + button {
+  border-top-color: rgba(255, 255, 255, 0.068) !important;
+}
+html[data-theme="dark"] #pro-menu > button::before,
+html[data-theme="dark"] #screen-more .group > #nav-ai-btn::before {
+  background-color: rgba(52, 211, 153, 0.11) !important;
+  border: 1px solid rgba(52, 211, 153, 0.18) !important;
+  filter: brightness(1.38) saturate(1.15);
+}
+
+/* CP AI Manager dark polish */
+html[data-theme="dark"] body #sheet-ai .ai-msg-bot {
+  background: #15181e !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] body #sheet-ai .ai-msg-user {
+  background: #232832 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] body #sheet-ai .ai-pulse-bar,
+html[data-theme="dark"] body #sheet-ai .ai-status-pill {
+  background: #14171d !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] body #sheet-ai .ai-action-card {
+  background: #14171d !important;
+  border: 1px solid rgba(52, 211, 153, 0.28) !important;
+}
+
+/* Fix live clock & secondary muted text readability */
+html[data-theme="dark"] .live-clock {
+  color: #a6adb9 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Fix inline #cpx overlay leaking bright white background in dark mode */
+html[data-theme="dark"] #cpx {
+  background: #0b0d10 !important;
+  color: #f3f4f6 !important;
+}
+html[data-theme="dark"] #cpx div[style*="border-bottom"] {
+  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Keep toast & online order banner ultra-refined */
+html[data-theme="dark"] body .toast {
+  background: #171a21 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-theme="dark"] body .online-alert-banner {
+  background: #14171e !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.80) !important;
+}
+
+/* Keep boutique editorial receipt warm cream paper in dark mode for contrast */
+html[data-theme="dark"] .rcpt-paper,
+html[data-theme="dark"] #receipt-preview {
+  color: #1c1917;
+}
+</style>
 <script>
 (()=>{
 const $=(t,p)=>Object.assign(document.createElement(t),p);
