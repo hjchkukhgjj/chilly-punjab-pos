@@ -10636,5 +10636,239 @@ nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active s
 })();
 </script>
 
+<script id="cp-v28-final">
+/* ===== v28: SPLIT PAYMENT + TABLE TRANSFER/MERGE + Z-REPORT + OUT-OF-STOCK TOGGLE ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const loadPos = () => { try { return JSON.parse(localStorage.getItem(SK)) || null; } catch (e) { return null; } };
+  const savePos = d => { try { localStorage.setItem(SK, JSON.stringify(d)); return true; } catch (e) { return false; } };
+  const isToday = ds => {
+    if (!ds) return false;
+    const d = new Date(ds), n = new Date();
+    return !isNaN(d) && d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  };
+
+  function sheet(title, builder){
+    const old = document.getElementById('v28-ov');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'v28-ov'; ov.className = 'v25-ov';
+    const sh = document.createElement('div');
+    sh.className = 'v25-sh';
+    sh.style.maxHeight = '82vh';
+    sh.style.overflowY = 'auto';
+    sh.innerHTML = `<h3>${esc(title)}</h3>`;
+    builder(sh, () => ov.remove());
+    const closeB = document.createElement('button');
+    closeB.type = 'button'; closeB.className = 'v25-close'; closeB.textContent = 'Close';
+    closeB.onclick = () => ov.remove();
+    sh.append(closeB);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  /* 1. Split Payment Calculator (Cash + UPI) */
+  function openSplitPay(){
+    sheet('Split Payment (Cash + UPI)', sh => {
+      const totalIn = document.createElement('input');
+      totalIn.type = 'number'; totalIn.className = 'v25-in'; totalIn.placeholder = 'Total Bill Amount (₹)';
+      const cashIn = document.createElement('input');
+      cashIn.type = 'number'; cashIn.className = 'v25-in'; cashIn.placeholder = 'Cash Paid (₹)';
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Enter total & cash part';
+
+      const calc = () => {
+        const t = Number(totalIn.value) || 0;
+        const c = Number(cashIn.value) || 0;
+        if (!t) { res.textContent = 'Enter bill total first'; return; }
+        const upi = Math.max(0, t - c);
+        if (c > t) res.textContent = `Cash covers full bill — Return ${fmt(c - t)}`;
+        else res.textContent = `Cash: ${fmt(c)}  +  UPI: ${fmt(upi)}`;
+      };
+      [['50 / 50', 0.5], ['Cash ₹100', 100], ['Cash ₹200', 200], ['Cash ₹500', 500]].forEach(([lbl, v]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'v25-chip'; b.textContent = lbl;
+        b.onclick = () => {
+          const t = Number(totalIn.value) || 0;
+          cashIn.value = v < 1 ? Math.round(t * v) : v;
+          calc();
+        };
+        chips.append(b);
+      });
+      const copyB = document.createElement('button');
+      copyB.type = 'button'; copyB.className = 'v25-chip k'; copyB.textContent = 'Copy Split';
+      copyB.onclick = async () => {
+        try { await navigator.clipboard.writeText(res.textContent); copyB.textContent = 'Copied!'; }
+        catch (e) {}
+      };
+      chips.append(copyB);
+      totalIn.oninput = calc; cashIn.oninput = calc;
+      sh.append(totalIn, cashIn, chips, res);
+    });
+  }
+
+  /* 2. Table Transfer / Merge */
+  function openTableTransfer(){
+    sheet('Table Transfer / Merge', (sh, close) => {
+      const data = loadPos();
+      const tables = data && Array.isArray(data.tables) ? data.tables : [];
+      if (tables.length < 2) {
+        const msg = document.createElement('div');
+        msg.className = 'v25-res';
+        msg.textContent = 'Need at least 2 tables in POS to transfer or merge.';
+        sh.append(msg);
+        return;
+      }
+      const fromSel = document.createElement('select'); fromSel.className = 'v25-in';
+      const toSel = document.createElement('select'); toSel.className = 'v25-in';
+      tables.forEach((t, idx) => {
+        const items = Array.isArray(t.cart) ? t.cart.length : (Array.isArray(t.items) ? t.items.length : 0);
+        const label = `${t.name || ('Table ' + (idx + 1))}${items ? ` (${items} items)` : ' (Empty)'}`;
+        fromSel.add(new Option(label, String(idx)));
+        toSel.add(new Option(label, String(idx)));
+      });
+      if (tables.length > 1) toSel.selectedIndex = 1;
+
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Select source & destination table';
+      const act = document.createElement('div'); act.className = 'v25-chips';
+      const runBtn = document.createElement('button');
+      runBtn.type = 'button'; runBtn.className = 'v25-chip k'; runBtn.textContent = 'Transfer / Merge Now';
+      runBtn.onclick = () => {
+        const fi = Number(fromSel.value), ti = Number(toSel.value);
+        if (fi === ti) { res.textContent = 'Pick two different tables'; return; }
+        const fresh = loadPos();
+        if (!fresh || !fresh.tables || !fresh.tables[fi] || !fresh.tables[ti]) return;
+        const src = fresh.tables[fi], dst = fresh.tables[ti];
+        const key = Array.isArray(src.cart) ? 'cart' : (Array.isArray(src.items) ? 'items' : 'cart');
+        const srcArr = Array.isArray(src[key]) ? src[key] : [];
+        if (!srcArr.length) { res.textContent = 'Source table has no active items'; return; }
+        dst[key] = [...(Array.isArray(dst[key]) ? dst[key] : []), ...srcArr];
+        src[key] = [];
+        if (src.status) src.status = 'free';
+        if (dst.status !== undefined) dst.status = 'occupied';
+        if (savePos(fresh)) {
+          res.textContent = `Moved ${srcArr.length} item(s). Reloading...`;
+          setTimeout(() => { close(); location.reload(); }, 650);
+        }
+      };
+      act.append(runBtn);
+      sh.append(fromSel, toSel, act, res);
+    });
+  }
+
+  /* 3. Day-End Cash Drawer Match (Z-Report) */
+  function openZReport(){
+    sheet('Day-End Cash Match (Z-Report)', sh => {
+      const data = loadPos();
+      const bills = (data && Array.isArray(data.bills)) ? data.bills.filter(b => isToday(b.date) && !b.cancelled) : [];
+      const amt = b => Number(b.total ?? b.grandTotal ?? 0) || 0;
+      const isUpi = b => /upi|gpay|phonepe|paytm|qr/i.test(String(b.payMethod || b.paymentMethod || b.pay || ''));
+      const cashExp = bills.filter(b => !isUpi(b)).reduce((s, b) => s + amt(b), 0);
+      const upiTot = bills.filter(b => isUpi(b)).reduce((s, b) => s + amt(b), 0);
+      const grand = cashExp + upiTot;
+
+      const summary = document.createElement('div');
+      summary.className = 'v25-res';
+      summary.innerHTML = `Bills Today: <b>${bills.length}</b> · Total: <b>${fmt(grand)}</b><br>Expected Cash: <b>${fmt(cashExp)}</b> · UPI: <b>${fmt(upiTot)}</b>`;
+
+      const actualIn = document.createElement('input');
+      actualIn.type = 'number'; actualIn.className = 'v25-in'; actualIn.placeholder = 'Actual Cash in Drawer (₹)';
+      const diffBox = document.createElement('div'); diffBox.className = 'v25-res'; diffBox.textContent = 'Enter actual cash to check match';
+      actualIn.oninput = () => {
+        if (actualIn.value === '') { diffBox.textContent = 'Enter actual cash to check match'; return; }
+        const diff = (Number(actualIn.value) || 0) - cashExp;
+        if (diff === 0) diffBox.textContent = 'Perfect Match! Variance: ₹0';
+        else if (diff > 0) diffBox.textContent = `Excess Cash: +${fmt(diff)}`;
+        else diffBox.textContent = `Short Cash: -${fmt(Math.abs(diff))}`;
+      };
+
+      const act = document.createElement('div'); act.className = 'v25-chips';
+      const waB = document.createElement('button');
+      waB.type = 'button'; waB.className = 'v25-chip k'; waB.textContent = 'Share WhatsApp Z-Report';
+      waB.onclick = () => {
+        const txt = [
+          `*Chilly Punjab — Day-End Z-Report*`,
+          `Date: ${new Date().toLocaleDateString('en-IN')}`,
+          `Bills: ${bills.length}`,
+          `Total Sales: ${fmt(grand)}`,
+          `Expected Cash: ${fmt(cashExp)}`,
+          `UPI: ${fmt(upiTot)}`,
+          actualIn.value !== '' ? `Actual Cash: ${fmt(Number(actualIn.value))} (${diffBox.textContent})` : ''
+        ].filter(Boolean).join('\n');
+        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+      };
+      act.append(waB);
+      sh.append(summary, actualIn, diffBox, act);
+    });
+  }
+
+  /* 4. Quick Item Out-of-Stock Toggle */
+  function openStockToggle(){
+    sheet('Quick Out-of-Stock Toggle', sh => {
+      const search = document.createElement('input');
+      search.type = 'text'; search.className = 'v25-in'; search.placeholder = 'Search menu item...';
+      const list = document.createElement('div');
+      list.style.display = 'flex'; list.style.flexDirection = 'column'; list.style.gap = '6px'; list.style.marginTop = '6px';
+
+      const render = (q = '') => {
+        list.innerHTML = '';
+        const data = loadPos();
+        const menu = data && Array.isArray(data.menu) ? data.menu : [];
+        const needle = q.trim().toLowerCase();
+        const shown = menu.filter(it => !needle || String(it.name || '').toLowerCase().includes(needle)).slice(0, 40);
+        if (!shown.length) {
+          list.innerHTML = '<div class="v25-res">No matching menu items found.</div>';
+          return;
+        }
+        shown.forEach(item => {
+          const out = item.available === false || item.outOfStock === true;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'v25-chip';
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 12px;text-align:left;';
+          row.innerHTML = `<span>${esc(item.name || 'Item')}</span><b style="color:${out ? '#dc2626' : '#16a34a'}">${out ? 'OUT OF STOCK' : 'IN STOCK'}</b>`;
+          row.onclick = () => {
+            const fresh = loadPos();
+            if (!fresh || !Array.isArray(fresh.menu)) return;
+            const target = fresh.menu.find(x => (x.id !== undefined && x.id === item.id) || x.name === item.name);
+            if (!target) return;
+            const nextOut = !(target.available === false || target.outOfStock === true);
+            target.available = !nextOut;
+            target.outOfStock = nextOut;
+            savePos(fresh);
+            render(search.value);
+          };
+          list.append(row);
+        });
+      };
+      search.oninput = () => render(search.value);
+      sh.append(search, list);
+      render();
+    });
+  }
+
+  function mountV28(){
+    const card = document.getElementById('cp-v22-pro-card');
+    if (!card || document.getElementById('v28-split')) return;
+    const grid = card.querySelector('.btn-grid');
+    if (!grid) return;
+    [['v28-split', 'Split Cash+UPI', openSplitPay],
+     ['v28-transfer', 'Table Transfer', openTableTransfer],
+     ['v28-zrep', 'Cash Match (Z)', openZReport],
+     ['v28-stock', 'Stock Toggle', openStockToggle]].forEach(([id, lbl, fn]) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.id = id; b.textContent = lbl; b.onclick = fn;
+      grid.append(b);
+    });
+  }
+  const obs = new MutationObserver(() => mountV28());
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); mountV28(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); mountV28(); });
+})();
+</script>
+
 </body>
 </html>

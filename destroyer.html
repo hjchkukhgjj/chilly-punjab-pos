@@ -6075,4 +6075,309 @@ nav button.active svg,nav button[aria-current="page"] svg,.bn-item.active svg,.t
 })();
 </script>
 
+<style id="cp-v43-final-css">
+/* ===== v43: FINAL OWNER SUITE (EXACT LIGHT-MODE THEME) ===== */
+.v43-target{
+  margin-top:12px;
+  padding-top:11px;
+  border-top:1px solid rgba(16,18,16,.07);
+  cursor:pointer;
+}
+.v43-target-top{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11.5px;font-weight:700;color:#5a625c;
+  margin-bottom:6px;
+}
+.v43-target-top strong{color:#101210;font-variant-numeric:tabular-nums}
+.v43-bar{
+  width:100%;height:7px;border-radius:999px;
+  background:#ecebe5;overflow:hidden;
+}
+.v43-bar-fill{
+  height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#16a34a,#22c55e);
+  transition:width .65s cubic-bezier(.22,1,.36,1);
+}
+.v43-spark-wrap{
+  margin-top:12px;
+  padding:8px 10px 6px;
+  border-radius:14px;
+  background:#f7f6f2;
+  border:1px solid rgba(16,18,16,.05);
+}
+.v43-spark-lbl{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:10.5px;font-weight:700;color:#68706a;
+  letter-spacing:.03em;text-transform:uppercase;
+  margin-bottom:4px;
+}
+.v43-spark-lbl span:last-child{color:#15803d;font-variant-numeric:tabular-nums}
+.v43-spark-svg{width:100%;height:40px;display:block;overflow:visible}
+.v43-card{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.07);
+  border-radius:20px;
+  padding:14px 15px;
+  margin-top:12px;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 8px 24px -12px rgba(16,18,16,.08);
+  animation:cpCardSpring .38s cubic-bezier(.22,1,.36,1) both;
+}
+.v43-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:800;color:#101210;
+  letter-spacing:-.01em;margin-bottom:9px;
+}
+.v43-hd small{font-size:11px;font-weight:600;color:#6c756e}
+.v43-top-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 0;
+  border-bottom:1px solid rgba(16,18,16,.05);
+  font-size:13px;
+}
+.v43-top-row:last-child{border-bottom:0;padding-bottom:0}
+.v43-top-name{display:flex;align-items:center;gap:8px;font-weight:600;color:#101210}
+.v43-rank{
+  width:20px;height:20px;border-radius:999px;
+  background:#ecfdf3;color:#15803d;
+  font-size:11px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.v43-top-q{font-weight:800;color:#101210;font-variant-numeric:tabular-nums}
+.v43-recon{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  margin-top:10px;
+}
+.v43-rc{
+  background:#f7f6f2;border-radius:12px;padding:8px 9px;
+  text-align:center;
+}
+.v43-rc-l{font-size:10px;font-weight:700;color:#68706a;text-transform:uppercase;letter-spacing:.03em}
+.v43-rc-v{font-size:13px;font-weight:800;color:#101210;margin-top:2px;font-variant-numeric:tabular-nums}
+.v43-rc.warn{background:#fef2f2}
+.v43-rc.warn .v43-rc-v{color:#b91c1c}
+.v43-alert{
+  display:flex;align-items:center;gap:8px;
+  background:#fffbeb;border:1px solid #fde68a;color:#92400e;
+  border-radius:14px;padding:9px 12px;margin-top:10px;
+  font-size:12px;font-weight:700;
+}
+.v43-actions{display:flex;gap:8px;margin-top:10px}
+.v43-btn{
+  flex:1;border:0;border-radius:12px;padding:10px 12px;
+  font-size:12.5px;font-weight:800;cursor:pointer;
+  transition:transform .14s ease,opacity .14s ease;
+}
+.v43-btn:active{transform:scale(.97)}
+.v43-btn.pri{background:#101210;color:#fff}
+.v43-btn.sec{background:#ecfdf3;color:#15803d}
+</style>
+<script id="cp-v43-final">
+/* ===== v43: TARGET BAR + 7D SPARKLINE + TOP 3 ITEMS + RECON + ALERTS + CLOSING REPORT ===== */
+(()=>{
+  const TGT_KEY = 'cp_daily_target_v43';
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => {
+    const s = String(b?.status || '').toLowerCase();
+    return Boolean(b?.cancelled || s === 'cancelled' || s === 'voided' || s === 'refunded');
+  };
+  const sameDay = (dStr, ref = new Date()) => {
+    if (!dStr) return false;
+    const d = new Date(dStr);
+    if (isNaN(d)) return false;
+    return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+  const payBucket = b => {
+    const m = String(b?.payMethod || b?.paymentMethod || b?.pay || '').toLowerCase();
+    if (!m || m.includes('unpaid') || m.includes('pending') || m.includes('due')) return 'unpaid';
+    if (m.includes('upi') || m.includes('gpay') || m.includes('phonepe') || m.includes('paytm') || m.includes('qr')) return 'upi';
+    return 'cash';
+  };
+  const getTarget = () => {
+    const n = Number(localStorage.getItem(TGT_KEY));
+    return n > 0 ? n : 15000;
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function buildReportText(live, today, cash, upi, topItems, target){
+    const src = today.length ? today : live;
+    const total = src.reduce((s, b) => s + amt(b), 0);
+    const avg = src.length ? total / src.length : 0;
+    const lines = [
+      `*Chilly Punjab — ${today.length ? "Today's" : 'Latest'} Closing Report*`,
+      `Date: ${new Date().toLocaleDateString('en-IN')}`,
+      `-------------------------`,
+      `Total Sales: ${inr(total)}`,
+      `Bills: ${src.length}  |  Avg Bill: ${inr(avg)}`,
+      `Cash: ${inr(cash)}  |  UPI: ${inr(upi)}`,
+      `Target: ${inr(target)} (${Math.min(999, Math.round((total / target) * 100))}%)`
+    ];
+    if (topItems.length) {
+      lines.push(`-------------------------`, `Top Items:`);
+      topItems.forEach(([name, qty], i) => lines.push(`${i + 1}. ${name} × ${qty}`));
+    }
+    return lines.join('\n');
+  }
+
+  function makeSparkline(live){
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const ref = new Date();
+      ref.setDate(ref.getDate() - i);
+      const sum = live.filter(b => sameDay(b.date, ref)).reduce((s, b) => s + amt(b), 0);
+      days.push({ lbl: ref.toLocaleDateString('en-IN', { weekday: 'short' }).slice(0, 2), sum });
+    }
+    const max = Math.max(1, ...days.map(d => d.sum));
+    const total7 = days.reduce((s, d) => s + d.sum, 0);
+    const w = 300, h = 38, pad = 4;
+    const pts = days.map((d, i) => {
+      const x = pad + (i * (w - pad * 2)) / 6;
+      const y = h - pad - ((d.sum / max) * (h - pad * 2));
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const poly = pts.join(' ');
+    const area = `${pad},${h - pad} ${poly} ${(w - pad).toFixed(1)},${h - pad}`;
+    const last = pts[pts.length - 1].split(',');
+    return `
+      <div class="v43-spark-wrap">
+        <div class="v43-spark-lbl"><span>Last 7 Days Trend</span><span>${inr(total7)}</span></div>
+        <svg class="v43-spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="v43sg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#22c55e" stop-opacity=".28"/>
+              <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <polygon points="${area}" fill="url(#v43sg)"/>
+          <polyline points="${poly}" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${last[0]}" cy="${last[1]}" r="3.4" fill="#16a34a"/>
+        </svg>
+      </div>`;
+  }
+
+  const prevOv43 = PAGES.Overview;
+  PAGES.Overview = v => {
+    prevOv43(v);
+    const hero = v.querySelector('.v19-hero');
+    if (!hero || hero.querySelector('.v43-target')) return;
+
+    const live = getRaw().filter(r => r.kind === 'bill' && r.data && !isCanc(r.data)).map(r => r.data);
+    const today = live.filter(b => sameDay(b.date));
+    const pool = today.length ? today : live;
+
+    /* 1. Daily Sales Target Bar inside Hero Card */
+    const target = getTarget();
+    const sales = today.reduce((s, b) => s + amt(b), 0);
+    const pct = Math.min(100, Math.round((sales / target) * 100));
+    const tBox = document.createElement('div');
+    tBox.className = 'v43-target';
+    tBox.title = 'Tap to edit daily target';
+    tBox.innerHTML = `
+      <div class="v43-target-top">
+        <span>Daily Target (tap to edit)</span>
+        <strong>${inr(sales)} / ${inr(target)} · ${pct}%</strong>
+      </div>
+      <div class="v43-bar"><div class="v43-bar-fill" style="width:${pct}%"></div></div>`;
+    tBox.onclick = () => {
+      const val = prompt('Set Daily Sales Target (₹):', String(target));
+      if (!val) return;
+      const n = Number(val.replace(/[^\d.]/g, ''));
+      if (n > 0) {
+        localStorage.setItem(TGT_KEY, String(Math.round(n)));
+        say(`Target updated to ${inr(n)}`);
+        PAGES.Overview(v);
+      }
+    };
+    hero.appendChild(tBox);
+
+    /* 2. Weekly 7-Day Mini Sparkline inside Hero Card */
+    if (live.length) {
+      const sp = document.createElement('div');
+      sp.innerHTML = makeSparkline(live);
+      hero.appendChild(sp.firstElementChild);
+    }
+
+    if (!pool.length) return;
+
+    /* 3. Smart Owner Alerts */
+    const highCount = pool.filter(b => amt(b) >= 2000).length;
+    const unpaidCount = pool.filter(b => payBucket(b) === 'unpaid').length;
+    const bigDisc = pool.filter(b => {
+      const sub = Number(b.subtotal ?? b.subTotal ?? 0);
+      const disc = Number(b.discount ?? b.disc ?? 0);
+      return sub > 0 && disc / sub >= 0.15;
+    }).length;
+    const alertParts = [];
+    if (highCount) alertParts.push(`${highCount} high-value bill${highCount > 1 ? 's' : ''} (₹2,000+)`);
+    if (unpaidCount) alertParts.push(`${unpaidCount} unpaid`);
+    if (bigDisc) alertParts.push(`${bigDisc} high discount (15%+)`);
+
+    const anchor = v.querySelector('.v40-stat-row') || hero;
+    let insertAfter = anchor;
+
+    if (alertParts.length) {
+      const al = document.createElement('div');
+      al.className = 'v43-alert';
+      al.innerHTML = `<span>⚠</span><span>${esc(alertParts.join(' · '))}</span>`;
+      insertAfter.parentNode.insertBefore(al, insertAfter.nextSibling);
+      insertAfter = al;
+    }
+
+    /* 4. Top 3 Selling Items + Payment Reconciliation + Closing Report */
+    const itemMap = new Map();
+    pool.forEach(b => {
+      const its = b.items || b.cart || [];
+      if (!Array.isArray(its)) return;
+      its.forEach(it => {
+        const name = String(it?.name || it?.title || it?.item || '').trim();
+        if (!name) return;
+        const q = Number(it?.qty ?? it?.quantity ?? 1) || 1;
+        itemMap.set(name, (itemMap.get(name) || 0) + q);
+      });
+    });
+    const topItems = [...itemMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const cash = pool.filter(b => payBucket(b) === 'cash').reduce((s, b) => s + amt(b), 0);
+    const upi = pool.filter(b => payBucket(b) === 'upi').reduce((s, b) => s + amt(b), 0);
+    const unpaidAmt = pool.filter(b => payBucket(b) === 'unpaid').reduce((s, b) => s + amt(b), 0);
+
+    const card = document.createElement('div');
+    card.className = 'v43-card';
+    card.innerHTML = `
+      <div class="v43-hd">
+        <span>${today.length ? "Today's Top Sellers & Closing" : 'Top Sellers & Closing'}</span>
+        <small>${pool.length} bill${pool.length > 1 ? 's' : ''}</small>
+      </div>
+      ${topItems.length
+        ? topItems.map(([n, q], i) => `<div class="v43-top-row"><span class="v43-top-name"><span class="v43-rank">${i + 1}</span>${esc(n)}</span><span class="v43-top-q">${q} sold</span></div>`).join('')
+        : `<div style="font-size:12px;color:#6c756e;padding:2px 0 4px;">No item breakdown on latest bills yet.</div>`
+      }
+      <div class="v43-recon">
+        <div class="v43-rc"><div class="v43-rc-l">Cash</div><div class="v43-rc-v">${inr(cash)}</div></div>
+        <div class="v43-rc"><div class="v43-rc-l">UPI</div><div class="v43-rc-v">${inr(upi)}</div></div>
+        <div class="v43-rc ${unpaidCount ? 'warn' : ''}"><div class="v43-rc-l">Unpaid</div><div class="v43-rc-v">${unpaidCount ? inr(unpaidAmt) : '₹0'}</div></div>
+      </div>
+      <div class="v43-actions">
+        <button type="button" class="v43-btn sec" id="v43-wa">Share Closing</button>
+        <button type="button" class="v43-btn pri" id="v43-pr">Print Report</button>
+      </div>`;
+    insertAfter.parentNode.insertBefore(card, insertAfter.nextSibling);
+
+    card.querySelector('#v43-wa').onclick = async () => {
+      const txt = buildReportText(live, today, cash, upi, topItems, target);
+      if (navigator.share) {
+        try { await navigator.share({ text: txt }); return; } catch (e) {}
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+    };
+    card.querySelector('#v43-pr').onclick = () => {
+      const txt = buildReportText(live, today, cash, upi, topItems, target);
+      const w = window.open('', '_blank', 'width=380,height=560');
+      if (!w) { say('Allow popups to print report'); return; }
+      w.document.write(`<pre style="font-family:monospace;padding:18px;white-space:pre-wrap;line-height:1.6;font-size:13px;">${esc(txt)}</pre><script>window.print()<\/script>`);
+      w.document.close();
+    };
+  };
+})();
+</script>
+
 </body></html>
