@@ -3826,4 +3826,175 @@ button.round, #v23-theme-btn, .v19-top-r > button + button, button[aria-label*="
 })();
 </script>
 
+
+<style id="cp-white-boxes-v27-css">
+.wb-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:10px 0 20px;
+}
+.wb-box{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.085);
+  border-radius:20px;
+  padding:16px 18px;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(16,18,16,.04),0 10px 24px -16px rgba(16,18,16,.14);
+  transition:transform .14s cubic-bezier(.22,1,.36,1);
+  user-select:none;
+}
+.wb-box:active{transform:scale(.965)}
+[data-t=dark] .wb-box{
+  background:#12151a;
+  border-color:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -16px rgba(0,0,0,.9);
+}
+.wb-num{
+  font-size:12.5px;
+  font-weight:600;
+  color:#686d69;
+  margin-bottom:4px;
+}
+[data-t=dark] .wb-num{color:#8f96a3}
+.wb-amt{
+  font-family:var(--fd);
+  font-size:24px;
+  font-weight:800;
+  letter-spacing:-.025em;
+  color:#101210;
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+}
+[data-t=dark] .wb-amt{color:#f3f4f6}
+</style>
+<script id="cp-white-boxes-v27">
+/* ===== v27: MINIMAL WHITE 2-COL BILL BOXES (NO EXTRA TEXT, NO BADGES, TAP -> DELETE) ===== */
+(()=>{
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  let searchQ = '', dateF = '';
+
+  async function requireUid(){
+    if (!db) throw new Error('Supabase connected nahi hai.');
+    const { data, error } = await db.auth.getSession();
+    if (error || !data?.session?.user) throw new Error('Pehle More → Connection se Login karein.');
+    return { uid: data.session.user.id };
+  }
+
+  function confirmDelete(entry){
+    const b = entry.data;
+    const old = document.getElementById('td-confirm');
+    if (old) old.remove();
+
+    const ov = document.createElement('div');
+    ov.id = 'td-confirm';
+    ov.className = 'td-overlay';
+    const sh = document.createElement('div');
+    sh.className = 'td-sheet';
+    sh.innerHTML = `
+      <h3>Bill #${String(b.number ?? entry.rowId)}</h3>
+      <div class="td-sheet-amt">${inr(amt(b))}</div>
+    `;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'td-del';
+    delBtn.style.cssText = 'width:100%;min-height:50px;border-radius:16px;background:#101210!important;color:#fff!important;border:0!important;font-size:15px;font-weight:800;margin-bottom:8px;cursor:pointer';
+    delBtn.textContent = 'Delete';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'td-cancel';
+    cancelBtn.textContent = 'Cancel';
+
+    delBtn.onclick = async () => {
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting...';
+      try {
+        const { uid } = await requireUid();
+        const id = entry.rowId;
+        const ledgerIds = getRaw()
+          .filter(r => r.kind === 'ledger' && r.data && String(r.data.ref) === id)
+          .map(r => String(r.id));
+        if (ledgerIds.length) {
+          await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'ledger').in('id', ledgerIds);
+        }
+        const { error } = await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'bill').eq('id', id);
+        if (error) throw error;
+        const { data: chk, error: ve } = await db.from('pos_records')
+          .select('id').eq('user_id', uid).eq('kind', 'bill').eq('id', id).maybeSingle();
+        if (ve) throw ve;
+        if (chk) throw new Error('Delete blocked by RLS');
+        ov.remove();
+        await loadAll();
+        say(`Bill #${b.number ?? id} deleted`);
+        draw();
+      } catch (e) {
+        delBtn.disabled = false;
+        delBtn.textContent = 'Delete';
+        say('Error: ' + (e.message || e));
+      }
+    };
+    cancelBtn.onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    sh.append(delBtn, cancelBtn);
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  function renderWhiteBoxes(v){
+    v.append(head('Bills', ''));
+    const raw = getRaw();
+    if (!raw.length) {
+      v.append(card(btn('Sync Bills', () => loadAll().then(draw).catch(e => say(e.message)), 'k wide')));
+      return;
+    }
+
+    const tb = el('div', null, 'v11-toolbar');
+    const qIn = el('input'); qIn.type = 'search'; qIn.placeholder = 'Search #'; qIn.value = searchQ;
+    const dIn = el('input'); dIn.type = 'date'; dIn.value = dateF;
+    const grid = el('div', null, 'wb-grid');
+    tb.append(qIn, dIn);
+    v.append(tb, grid);
+
+    const all = raw
+      .filter(r => r.kind === 'bill' && r.data && r.data.id != null)
+      .map(r => ({ rowId: String(r.id), data: r.data }))
+      .sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0));
+
+    function paint(){
+      grid.innerHTML = '';
+      const q = searchQ.trim().toLowerCase();
+      const list = all.filter(e => {
+        const b = e.data;
+        if (dateF && String(b.date || '').slice(0, 10) !== dateF) return false;
+        if (q) {
+          const hay = `${b.number ?? ''} ${b.id ?? ''} ${b.customerName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!list.length) {
+        grid.style.gridTemplateColumns = '1fr';
+        grid.append(none('No bills'));
+        return;
+      }
+      grid.style.gridTemplateColumns = '1fr 1fr';
+      list.slice(0, 120).forEach(entry => {
+        const b = entry.data;
+        const box = el('div', null, 'wb-box');
+        box.innerHTML = `<div class="wb-num">Bill #${String(b.number ?? entry.rowId)}</div><div class="wb-amt">${inr(amt(b))}</div>`;
+        box.onclick = () => confirmDelete(entry);
+        grid.append(box);
+      });
+    }
+
+    qIn.oninput = () => { searchQ = qIn.value; paint(); };
+    dIn.onchange = () => { dateF = dIn.value; paint(); };
+    paint();
+  }
+
+  PAGES.BillRecords = renderWhiteBoxes;
+  PAGES.Bills = renderWhiteBoxes;
+  PAGES.Deletion = renderWhiteBoxes;
+})();
+</script>
+
 </body></html>
