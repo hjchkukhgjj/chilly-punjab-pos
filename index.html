@@ -10035,5 +10035,285 @@ const go=()=>{
 go();
 })();
 </script>
+
+<style id="cp-final-motion-v22">
+/* 60fps GPU-only luxury micro-animations (theme colors untouched) */
+@keyframes cpV22Rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes cpV22Live{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+.screen.active .card{animation:cpV22Rise .36s cubic-bezier(.22,1,.36,1) backwards}
+.screen.active .card:nth-child(2){animation-delay:.04s}
+.screen.active .card:nth-child(3){animation-delay:.08s}
+.screen.active .card:nth-child(4){animation-delay:.12s}
+.btn,.chip,.tool-pill,.table-card,.bill-card{transition:transform .16s cubic-bezier(.22,1,.36,1),filter .16s ease,opacity .16s ease}
+.btn:active,.chip:active,.tool-pill:active,.table-card:active{transform:scale(.965)}
+.pro-v22-sheet{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:cpV22Rise .22s ease}
+.pro-v22-box{width:100%;max-width:480px;max-height:84vh;overflow:auto;border-radius:24px;background:var(--sheet-bg,var(--glass));border:1px solid var(--glass-border);padding:16px;color:var(--text);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.pro-v22-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--glass-2,var(--input-bg));border:1px solid var(--glass-border);margin:6px 0}
+.pro-v22-row small{display:block;color:var(--muted);font-size:11.5px}
+.pro-v22-tag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-border)}
+.pro-v22-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:cpV22Live 1.8s infinite ease-in-out}
+@media (prefers-reduced-motion:reduce){.screen.active .card,.pro-v22-sheet,.pro-v22-tag::before{animation:none!important}.btn,.chip,.tool-pill{transition:none!important}}
+</style>
+<script id="cp-final-pro-v22">
+(()=>{
+  if (window.__cpV22Loaded) return;
+  window.__cpV22Loaded = true;
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const inrFmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+
+  function openV22Modal(title, renderBody){
+    const old = document.getElementById('cp-v22-modal');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'cp-v22-modal';
+    wrap.className = 'pro-v22-sheet';
+    const box = document.createElement('div');
+    box.className = 'pro-v22-box';
+    const hd = document.createElement('div');
+    hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;';
+    hd.innerHTML = `<h3 style="margin:0;font-size:17px;font-weight:800;">${esc(title)}</h3>`;
+    const clsBtn = document.createElement('button');
+    clsBtn.className = 'btn btn-sm';
+    clsBtn.textContent = 'Close';
+    clsBtn.onclick = () => wrap.remove();
+    hd.appendChild(clsBtn);
+    const body = document.createElement('div');
+    box.appendChild(hd);
+    box.appendChild(body);
+    wrap.appendChild(box);
+    wrap.onclick = e => { if (e.target === wrap) wrap.remove(); };
+    document.body.appendChild(wrap);
+    renderBody(body, () => wrap.remove());
+  }
+
+  /* 1. Park / Hold Order (Takeaway Cart) */
+  function parkCurrentOrder(){
+    if (typeof state === 'undefined') return;
+    const cart = Array.isArray(state.takeawayCart) ? state.takeawayCart : [];
+    if (!cart.length) {
+      if (typeof toast === 'function') toast('Takeaway cart khaali hai — pehle items jodein');
+      return;
+    }
+    const label = prompt('Hold Bill ke liye naam/token likhein:', 'Customer #' + ((state.parkedOrders || []).length + 1));
+    if (!label) return;
+    if (!Array.isArray(state.parkedOrders)) state.parkedOrders = [];
+    const total = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+    state.parkedOrders.push({
+      id: 'pk_' + Date.now(),
+      label: label.trim(),
+      at: new Date().toISOString(),
+      items: JSON.parse(JSON.stringify(cart)),
+      total
+    });
+    state.takeawayCart = [];
+    if (typeof saveState === 'function') saveState();
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof toast === 'function') toast(`Parked: ${label} (${inrFmt(total)})`);
+  }
+
+  function openParkedOrders(){
+    openV22Modal('Parked / Hold Orders', (body, close) => {
+      const list = (state && Array.isArray(state.parkedOrders)) ? state.parkedOrders : [];
+      const parkBtn = document.createElement('button');
+      parkBtn.className = 'btn btn-primary btn-block';
+      parkBtn.style.marginBottom = '10px';
+      parkBtn.textContent = '+ Park Current Takeaway Cart';
+      parkBtn.onclick = () => { parkCurrentOrder(); close(); };
+      body.appendChild(parkBtn);
+      if (!list.length) {
+        body.innerHTML += '<p style="font-size:13px;color:var(--muted);text-align:center;padding:18px 0;">Koi hold bill nahi hai.</p>';
+        return;
+      }
+      list.slice().reverse().forEach(pk => {
+        const r = document.createElement('div');
+        r.className = 'pro-v22-row';
+        r.innerHTML = `<div><b>${esc(pk.label)} — ${inrFmt(pk.total)}</b><small>${(pk.items || []).length} items · ${new Date(pk.at).toLocaleTimeString('en-IN')}</small></div>`;
+        const acts = document.createElement('div');
+        acts.style.cssText = 'display:flex;gap:6px;';
+        const resBtn = document.createElement('button');
+        resBtn.className = 'btn btn-sm btn-primary';
+        resBtn.textContent = 'Resume';
+        resBtn.onclick = () => {
+          state.takeawayCart = [...(state.takeawayCart || []), ...(pk.items || [])];
+          state.parkedOrders = state.parkedOrders.filter(x => x.id !== pk.id);
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderAll === 'function') renderAll();
+          close();
+          if (typeof openOrderSheet === 'function') openOrderSheet('takeaway');
+        };
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-sm';
+        delBtn.textContent = 'Drop';
+        delBtn.onclick = () => {
+          state.parkedOrders = state.parkedOrders.filter(x => x.id !== pk.id);
+          if (typeof saveState === 'function') saveState();
+          openParkedOrders();
+        };
+        acts.appendChild(resBtn);
+        acts.appendChild(delBtn);
+        r.appendChild(acts);
+        body.appendChild(r);
+      });
+    });
+  }
+
+  /* 2. Repeat Last Order by Customer Phone */
+  function openRepeatLastOrder(){
+    openV22Modal('Repeat Last Order (1-Tap)', (body, close) => {
+      const inp = document.createElement('input');
+      inp.className = 'input';
+      inp.type = 'search';
+      inp.placeholder = 'Customer phone or name...';
+      inp.style.marginBottom = '10px';
+      const out = document.createElement('div');
+      body.appendChild(inp);
+      body.appendChild(out);
+      const paint = () => {
+        const q = inp.value.trim().toLowerCase();
+        const bills = (state && Array.isArray(state.bills)) ? state.bills : [];
+        const matched = bills.filter(b => b && b.items && b.items.length && (!q || String(b.customerName||'').toLowerCase().includes(q) || String(b.customerPhone||'').includes(q))).slice(0, 12);
+        out.innerHTML = '';
+        if (!matched.length) {
+          out.innerHTML = '<p style="font-size:13px;color:var(--muted);text-align:center;padding:14px 0;">Koi purana order nahi mila.</p>';
+          return;
+        }
+        matched.forEach(b => {
+          const r = document.createElement('div');
+          r.className = 'pro-v22-row';
+          r.innerHTML = `<div style="min-width:0;flex:1;"><b>#${esc(b.number??b.id)} · ${esc(b.customerName||'Walk-in')}</b><small>${esc((b.items||[]).map(i=>`${i.qty||1}x ${i.name}`).join(', ').slice(0,60))}</small></div>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-sm btn-primary';
+          btn.textContent = 'Repeat';
+          btn.onclick = () => {
+            if (!Array.isArray(state.takeawayCart)) state.takeawayCart = [];
+            (b.items || []).forEach(it => state.takeawayCart.push({ ...it, qty: Number(it.qty) || 1 }));
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderAll === 'function') renderAll();
+            close();
+            if (typeof toast === 'function') toast('Order cart mein repeat ho gaya!');
+            if (typeof openOrderSheet === 'function') openOrderSheet('takeaway');
+          };
+          r.appendChild(btn);
+          out.appendChild(r);
+        });
+      };
+      inp.oninput = paint;
+      paint();
+    });
+  }
+
+  /* 3. 1-Tap Customer WhatsApp Digital Bill */
+  function openWhatsAppBill(){
+    openV22Modal('Send WhatsApp Digital Bill', (body) => {
+      const bills = (state && Array.isArray(state.bills)) ? state.bills.slice(0, 15) : [];
+      if (!bills.length) {
+        body.innerHTML = '<p style="font-size:13px;color:var(--muted);text-align:center;padding:16px 0;">Abhi koi bill nahi bana hai.</p>';
+        return;
+      }
+      const rest = (state.settings && state.settings.restaurantName) || 'Chilly Punjab';
+      const revLink = (state.settings && state.settings.googleReviewUrl) || '';
+      bills.forEach(b => {
+        const r = document.createElement('div');
+        r.className = 'pro-v22-row';
+        r.innerHTML = `<div><b>#${esc(b.number??b.id)} — ${inrFmt(b.total??b.grandTotal)}</b><small>${esc(b.customerName||'Walk-in')} · ${esc(b.customerPhone||'No phone')}</small></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-sm btn-primary';
+        btn.textContent = 'WhatsApp';
+        btn.onclick = () => {
+          const lines = [
+            `*${rest.toUpperCase()} — DIGITAL BILL*`,
+            `Bill #: ${b.number ?? b.id}`,
+            `Date: ${b.date ? new Date(b.date).toLocaleString('en-IN') : ''}`,
+            `------------------------`,
+            ...(b.items || []).map(i => `${i.qty||1}x ${i.name} — ${inrFmt((Number(i.price)||0)*(Number(i.qty)||1))}`),
+            `------------------------`,
+            `*Total: ${inrFmt(b.total ?? b.grandTotal)}* (${b.payMethod || 'Cash'})`,
+            revLink ? `\nFeedback / Review: ${revLink}` : '',
+            `\nThank you for visiting! 🙏`
+          ].filter(Boolean);
+          const phone = String(b.customerPhone || '').replace(/\D/g, '');
+          const prefix = phone.length === 10 ? '91' + phone : phone;
+          const url = `https://wa.me/${prefix}?text=${encodeURIComponent(lines.join('\n'))}`;
+          window.open(url, '_blank');
+        };
+        r.appendChild(btn);
+        body.appendChild(r);
+      });
+    });
+  }
+
+  /* 4. Shift Handover Cash Lock */
+  function openShiftHandover(){
+    openV22Modal('Shift Handover Cash Lock', (body) => {
+      if (!Array.isArray(state.shiftHandovers)) state.shiftHandovers = [];
+      const fromIn = document.createElement('input'); fromIn.className = 'input'; fromIn.placeholder = 'Outgoing staff (Morning)';
+      const toIn = document.createElement('input'); toIn.className = 'input'; toIn.placeholder = 'Incoming staff (Evening)';
+      const cashIn = document.createElement('input'); cashIn.className = 'input'; cashIn.type = 'number'; cashIn.placeholder = 'Drawer cash counted (₹)';
+      const noteIn = document.createElement('input'); noteIn.className = 'input'; noteIn.placeholder = 'Note (optional)';
+      [fromIn, toIn, cashIn, noteIn].forEach(el => { el.style.marginBottom = '8px'; body.appendChild(el); });
+      const saveBtn = document.createElement('button');
+      saveBtn.className = 'btn btn-primary btn-block';
+      saveBtn.textContent = 'Save Shift Handover';
+      saveBtn.onclick = () => {
+        if (!cashIn.value) return;
+        state.shiftHandovers.push({
+          at: new Date().toISOString(),
+          from: fromIn.value.trim() || 'Morning',
+          to: toIn.value.trim() || 'Evening',
+          cash: Number(cashIn.value) || 0,
+          note: noteIn.value.trim()
+        });
+        if (typeof saveState === 'function') saveState();
+        if (typeof toast === 'function') toast('Shift handover saved!');
+        openShiftHandover();
+      };
+      body.appendChild(saveBtn);
+      const hist = state.shiftHandovers.slice(-8).reverse();
+      if (hist.length) {
+        const hTitle = document.createElement('div');
+        hTitle.style.cssText = 'font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 4px;';
+        hTitle.textContent = 'Recent Handovers';
+        body.appendChild(hTitle);
+        hist.forEach(s => {
+          const r = document.createElement('div');
+          r.className = 'pro-v22-row';
+          r.innerHTML = `<div><b>${esc(s.from)} → ${esc(s.to)}</b><small>${new Date(s.at).toLocaleString('en-IN')}${s.note ? ' · ' + esc(s.note) : ''}</small></div><b>${inrFmt(s.cash)}</b>`;
+          body.appendChild(r);
+        });
+      }
+    });
+  }
+
+  /* Mount clean Counter Pro Tools card inside More screen (zero clutter on Home/Tables) */
+  function mountCard(){
+    const more = document.getElementById('screen-more');
+    if (!more || document.getElementById('cp-v22-pro-card')) return;
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.id = 'cp-v22-pro-card';
+    c.style.marginTop = '12px';
+    c.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><h3 class="card-title" style="margin:0;">Counter Pro Tools</h3><span class="pro-v22-tag">LIVE</span></div>
+      <div class="btn-grid">
+        <button class="btn" id="v22-park">Hold / Park Bill</button>
+        <button class="btn" id="v22-repeat">Repeat Last Order</button>
+        <button class="btn" id="v22-wa-bill">WhatsApp Bill</button>
+        <button class="btn" id="v22-shift">Shift Handover</button>
+      </div>`;
+    const anchor = document.getElementById('cloud-card') || more.firstChild;
+    more.insertBefore(c, anchor ? anchor.nextSibling : null);
+    c.querySelector('#v22-park').onclick = openParkedOrders;
+    c.querySelector('#v22-repeat').onclick = openRepeatLastOrder;
+    c.querySelector('#v22-wa-bill').onclick = openWhatsAppBill;
+    c.querySelector('#v22-shift').onclick = openShiftHandover;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(mountCard, 250));
+  else setTimeout(mountCard, 250);
+  window.cpOpenParkedOrders = openParkedOrders;
+  window.cpOpenWhatsAppBill = openWhatsAppBill;
+})();
+</script>
+
 </body>
 </html>

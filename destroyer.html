@@ -2750,4 +2750,192 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
 })();
 </script>
 
+
+<style id="cp-ops-motion-v17">
+/* 60fps GPU-only luxury motion (existing theme, colors & curved nav preserved) */
+@keyframes v17Rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes v17Shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.page .card,.page .v11-stat,.page .br-row,.page .brm-card{animation:v17Rise .34s cubic-bezier(.22,1,.36,1) backwards}
+.page .v11-stat:nth-child(2n){animation-delay:.05s}
+.v17-goal-track{position:relative;height:12px;border-radius:999px;background:rgba(125,130,128,.16);overflow:hidden;margin:8px 0}
+.v17-goal-fill{position:relative;height:100%;border-radius:999px;background:linear-gradient(90deg,#16a34a,#34d399);transition:width .6s cubic-bezier(.22,1,.36,1);overflow:hidden}
+.v17-goal-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:v17Shimmer 2.4s infinite}
+.v17-delta{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
+.v17-delta.up{background:rgba(22,163,74,.12);color:#16a34a;border-color:rgba(22,163,74,.3)}
+[data-t=dark] .v17-delta.up{color:#4ade80}
+.v17-delta.dn{background:rgba(239,68,68,.12);color:#dc2626;border-color:rgba(239,68,68,.3)}
+.v17-delta.fl{background:rgba(125,130,128,.12);color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.page .card,.page .v11-stat,.v17-goal-fill::after{animation:none!important}.v17-goal-fill{transition:none!important}}
+</style>
+<script id="cp-ops-final-v17">
+/* ===== CP OPS CONSOLE v17: OWNER INTEL, GOAL TRACKER, ANOMALY WATCH & NIGHTLY WHATSAPP REPORT ===== */
+(()=>{
+  const GOAL_KEY = 'cp_ops_monthly_goal';
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const getDoc = (id, fb) => {
+    const r = getRaw().find(x => x.kind === 'doc' && x.id === id);
+    return (r && r.data && r.data.v !== undefined) ? r.data.v : fb;
+  };
+  const getAllBills = () => getRaw().filter(x => x.kind === 'bill' && x.data && !isTestRec(x.data)).map(x => x.data);
+  const amt = b => Number(b.total ?? b.grandTotal ?? 0) || 0;
+  const startOfDay = dt => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+  const getGoal = () => { try { return Math.max(0, Number(localStorage.getItem(GOAL_KEY)) || 0); } catch (e) { return 0; } };
+  const setGoal = v => { try { localStorage.setItem(GOAL_KEY, String(Math.max(0, Number(v) || 0))); } catch (e) {} };
+
+  function calcGrowth(){
+    const now = new Date();
+    const t0 = startOfDay(now);
+    const y0 = t0 - 86400000;
+    const bills = getAllBills().filter(b => !isCanc(b) && String(b.status||'').toLowerCase() !== 'voided');
+    const todaySum = bills.filter(b => b.date && new Date(b.date).getTime() >= t0).reduce((s, b) => s + amt(b), 0);
+    const yestSum = bills.filter(b => {
+      if (!b.date) return false;
+      const ts = new Date(b.date).getTime();
+      return ts >= y0 && ts < t0;
+    }).reduce((s, b) => s + amt(b), 0);
+    if (yestSum <= 0) return { todaySum, yestSum, pct: null };
+    return { todaySum, yestSum, pct: Math.round(((todaySum - yestSum) / yestSum) * 100) };
+  }
+
+  function buildNightlyReportText(){
+    const now = new Date();
+    const t0 = startOfDay(now);
+    const allB = getAllBills();
+    const todayAll = allB.filter(b => b.date && new Date(b.date).getTime() >= t0);
+    const active = todayAll.filter(b => !isCanc(b) && String(b.status||'').toLowerCase() !== 'voided');
+    const bad = todayAll.filter(b => isCanc(b) || ['voided','refunded'].includes(String(b.status||'').toLowerCase()));
+    const sales = active.reduce((s, b) => s + amt(b), 0);
+    const pay = { Cash: 0, UPI: 0, Card: 0, Online: 0, Khata: 0 };
+    const dish = {};
+    active.forEach(b => {
+      const m = String(b.payMethod || 'Cash').toLowerCase();
+      const k = m.includes('upi') ? 'UPI' : m.includes('card') ? 'Card' : m.includes('khata')||m.includes('udhaar') ? 'Khata' : m.includes('online') ? 'Online' : 'Cash';
+      pay[k] += amt(b);
+      (b.items || []).forEach(i => { dish[i.name] = (dish[i.name] || 0) + (Number(i.qty) || 1); });
+    });
+    const topDish = Object.entries(dish).sort((a, b) => b[1] - a[1])[0];
+    const exps = (getDoc('expenses', []) || []).filter(e => e.date && new Date(e.date).getTime() >= t0).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const rest = (getDoc('settings', {}) || {}).restaurantName || 'Chilly Punjab';
+    const delAudit = (getDoc('auditLog', []) || []).filter(a => a.at && new Date(a.at).getTime() >= t0 && /DELETE/i.test(String(a.action||''))).length;
+
+    return [
+      `*${rest.toUpperCase()} — NIGHTLY OWNER REPORT*`,
+      `Date: ${now.toLocaleDateString('en-IN')}`,
+      `------------------------`,
+      `Total Sales: ${inr(sales)} (${active.length} bills)`,
+      `Cash: ${inr(pay.Cash)} | UPI: ${inr(pay.UPI)}`,
+      `Card: ${inr(pay.Card)} | Online: ${inr(pay.Online)}`,
+      pay.Khata > 0 ? `Khata Credit: ${inr(pay.Khata)}` : null,
+      `Expenses: ${inr(exps)}`,
+      `Net (Sales - Exp): ${inr(sales - exps)}`,
+      topDish ? `Top Dish: ${topDish[0]} (${topDish[1]}x)` : null,
+      `Void/Cancel/Refund: ${bad.length} | Deleted: ${delAudit}`,
+      `------------------------`,
+      `Generated via CP Ops Console`
+    ].filter(Boolean).join('\n');
+  }
+
+  /* ---- OWNER INTEL PAGE: Goal Tracker, Anomaly Watch, Slow Dishes & Nightly WA Report ---- */
+  PAGES.OwnerIntel = v => {
+    v.append(head('Owner Intel', 'Growth, anomalies, slow dishes & nightly report'));
+    const allB = getAllBills();
+    if (!getRaw().length) {
+      v.append(card(el('small', 'Pehle live data sync karein.'), btn('Sync Live', () => loadAll().then(draw), 'k wide')));
+      return;
+    }
+
+    /* 1. Monthly Revenue Goal Tracker */
+    const now = new Date();
+    const monthSales = allB.filter(b => {
+      if (!b.date || isCanc(b) || String(b.status||'').toLowerCase() === 'voided') return false;
+      const d = new Date(b.date);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }).reduce((s, b) => s + amt(b), 0);
+    const goal = getGoal();
+    const pct = goal > 0 ? Math.min(100, Math.round((monthSales / goal) * 100)) : 0;
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+    const dailyReq = goal > monthSales ? Math.ceil((goal - monthSales) / daysLeft) : 0;
+
+    const gCard = card(el('h3', 'Monthly Revenue Goal'));
+    gCard.append(el('div', `${inr(monthSales)} / ${goal > 0 ? inr(goal) : 'Set Goal'}`, 'big'));
+    const tr = el('div', null, 'v17-goal-track');
+    const fl = el('div', null, 'v17-goal-fill');
+    fl.style.width = pct + '%';
+    tr.append(fl);
+    gCard.append(tr, el('small', goal > 0 ? (`${pct}% achieved · ${daysLeft} days left · Need ${inr(dailyReq)}/day`) : 'Monthly target set karke daily required sale track karein.'));
+    gCard.append(btn(goal > 0 ? 'Update Monthly Goal' : 'Set Monthly Goal', () => {
+      const g = prompt('Monthly Revenue Target (₹):', goal || 300000);
+      if (g !== null && Number(g) >= 0) { setGoal(g); draw(); }
+    }, 'wide'));
+    v.append(gCard);
+
+    /* 2. 1-Tap WhatsApp Nightly Owner Report */
+    v.append(card(
+      el('h3', '1-Tap WhatsApp Nightly Report'),
+      el('small', 'Today sales, Cash/UPI/Card, Expenses, Net, Top Dish, Void/Delete count.'),
+      btn('Send Nightly Report on WhatsApp', () => {
+        const url = 'https://wa.me/?text=' + encodeURIComponent(buildNightlyReportText());
+        window.open(url, '_blank');
+      }, 'k wide')
+    ));
+
+    /* 3. Anomaly Watch (Heavy Discounts >=20%, Voids, Refunds, Deletes) */
+    const heavyDisc = allB.filter(b => {
+      const sub = Number(b.subtotal) || 0;
+      const disc = Number(b.discount) || 0;
+      return sub > 0 && (disc / sub) >= 0.2;
+    }).slice(0, 10);
+    const badBills = allB.filter(b => isCanc(b) || ['voided','refunded'].includes(String(b.status||'').toLowerCase())).slice(0, 10);
+    const delLogs = (getDoc('auditLog', []) || []).filter(a => /DELETE/i.test(String(a.action||''))).slice(-10).reverse();
+
+    const aCard = card(el('h3', 'Anomaly Watch'));
+    if (!heavyDisc.length && !badBills.length && !delLogs.length) {
+      aCard.append(el('small', 'Clean! Koi heavy discount, void, ya deletion alert nahi hai.'));
+    } else {
+      heavyDisc.forEach(b => aCard.append(row(`Heavy Disc #${b.number??b.id} (${Math.round((Number(b.discount)/Number(b.subtotal))*100)}%)`, '-' + inr(b.discount))));
+      badBills.forEach(b => aCard.append(row(`${String(b.status).toUpperCase()} #${b.number??b.id}`, inr(amt(b)))));
+      delLogs.forEach(a => aCard.append(row(`DELETED ${a.target || ''}`, when(a.at))));
+    }
+    v.append(aCard);
+
+    /* 4. Slow-Moving Dish Finder (0 sales in last 30 days) */
+    const cutoff = Date.now() - 30 * 86400000;
+    const soldSet = new Set();
+    allB.filter(b => !isCanc(b) && b.date && new Date(b.date).getTime() >= cutoff)
+      .forEach(b => (b.items || []).forEach(i => soldSet.add(String(i.name || '').trim().toLowerCase())));
+    const menu = (getDoc('menu', []) || []).filter(m => m && m.name && m.available !== false);
+    const slow = menu.filter(m => !soldSet.has(String(m.name).trim().toLowerCase())).slice(0, 20);
+    const sCard = card(el('h3', `Slow-Moving Dishes (${slow.length})`));
+    sCard.append(el('small', 'Pichle 30 din mein 0 sales — combo offer ya price adjust sochein.'));
+    if (!slow.length) sCard.append(row('All dishes active!', '100%'));
+    slow.forEach(m => sCard.append(row(`${m.name} (${m.category || 'Menu'})`, inr(m.price))));
+    v.append(sCard);
+  };
+
+  /* Inject Today vs Yesterday % badge & Owner Intel shortcut into Overview */
+  const origOv = PAGES.Overview;
+  PAGES.Overview = v => {
+    if (typeof origOv === 'function') origOv(v);
+    if (!getRaw().length) return;
+    const g = calcGrowth();
+    const badgeCls = g.pct === null ? 'fl' : (g.pct > 0 ? 'up' : (g.pct < 0 ? 'dn' : 'fl'));
+    const badgeTxt = g.pct === null ? 'No sales yesterday' : (`${g.pct > 0 ? '▲ +' : (g.pct < 0 ? '▼ ' : '')}${g.pct}% vs yesterday`);
+    const strip = card(
+      el('div', badgeTxt, 'v17-delta ' + badgeCls),
+      btn('Open Owner Intel (Goals, Anomalies & Nightly WA)', () => go('OwnerIntel'), 'k wide')
+    );
+    v.prepend(strip);
+  };
+
+  Object.assign(NAMES, { OwnerIntel: 'Owner Intel' });
+  Object.assign(SUB, { OwnerIntel: 'Goals, anomalies & nightly WA report' });
+  const origM = PAGES.More;
+  PAGES.More = v => {
+    v.append(card(el('h3', 'Owner Intelligence'), btn('Owner Intel (Goal, Anomaly, Slow Dishes & WA Report)', () => go('OwnerIntel'), 'k wide')));
+    if (typeof origM === 'function') origM(v);
+  };
+})();
+</script>
+
 </body></html>
