@@ -1,25 +1,32 @@
 {
+  "id": "/chilly-punjab-pos/",
   "name": "Chilly Punjab POS",
   "short_name": "Chilly POS",
   "description": "Chilly Punjab Restaurant Billing Software",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/chilly-punjab-pos/index.html",
+  "scope": "/chilly-punjab-pos/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f6f2",
   "theme_color": "#f7f6f2",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/chilly-punjab-pos/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/chilly-punjab-pos/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/chilly-punjab-pos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

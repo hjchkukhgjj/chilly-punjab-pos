@@ -1,25 +1,32 @@
 {
+  "id": "/chilly-punjab-pos/destroyer.html",
   "name": "CP Ops Console",
   "short_name": "CP Ops",
   "description": "Chilly Punjab Owner Bill & Monitoring Console",
-  "start_url": "./destroyer.html",
-  "scope": "./",
+  "start_url": "/chilly-punjab-pos/destroyer.html",
+  "scope": "/chilly-punjab-pos/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f6f2",
   "theme_color": "#f7f6f2",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/chilly-punjab-pos/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/chilly-punjab-pos/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/chilly-punjab-pos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
