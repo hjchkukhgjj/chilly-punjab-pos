@@ -12099,5 +12099,163 @@ html[data-theme="dark"] .v37-ico.slate{background:rgba(156,163,175,.14);color:#d
 })();
 </script>
 
+<style id="cp-more-v39-css">
+/* ===== v39: MORE SCREEN MASTER SEARCH BAR & LUXURY POLISH ===== */
+#screen-more{
+  padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
+}
+#screen-more .page-title{
+  font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif!important;
+  font-weight:800!important;
+  letter-spacing:-.03em!important;
+}
+.v39-search-wrap{
+  position:relative;
+  margin:10px 0 14px;
+}
+.v39-search-ico{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:17px;height:17px;color:#7c857f;pointer-events:none;
+}
+.v39-search-in{
+  width:100%;box-sizing:border-box;
+  padding:12px 38px 12px 42px;
+  border-radius:16px;
+  border:1px solid rgba(16,18,16,.08);
+  background:var(--card,#ffffff);
+  color:var(--text,#101210);
+  font-size:14px;font-weight:500;
+  outline:none;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 8px 24px -14px rgba(16,18,16,.12);
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.v39-search-in:focus{
+  border-color:rgba(22,163,74,.45);
+  box-shadow:0 0 0 3px rgba(22,163,74,.10),0 8px 24px -14px rgba(16,18,16,.16);
+}
+html[data-theme="dark"] .v39-search-in{
+  background:#15181d;border-color:rgba(255,255,255,.10);color:#f3f4f6;
+  box-shadow:0 8px 24px -14px rgba(0,0,0,.65);
+}
+.v39-clear-btn{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  width:24px;height:24px;border-radius:50%;border:0;
+  background:rgba(127,127,127,.16);color:var(--text,#101210);
+  font-size:14px;font-weight:700;cursor:pointer;
+  display:none;align-items:center;justify-content:center;
+  line-height:1;padding:0;
+}
+.v39-clear-btn.show{display:inline-flex}
+/* Hide duplicate inner search inside Counter Pro Tools so More has one sleek master search bar */
+#v37-pro-wrap .v37-search-wrap{display:none!important}
+/* Elevate More cards for ultra-clean Apple/Stripe consistency */
+#screen-more > .card,
+#screen-more > .more-link{
+  border-radius:20px!important;
+  border:1px solid rgba(16,18,16,.065)!important;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 10px 26px -16px rgba(16,18,16,.10)!important;
+  margin-bottom:10px!important;
+  transition:transform .14s cubic-bezier(.22,1,.36,1),box-shadow .18s ease!important;
+}
+#screen-more > .card:active,
+#screen-more > .more-link:active{
+  transform:scale(.988)!important;
+}
+html[data-theme="dark"] #screen-more > .card,
+html[data-theme="dark"] #screen-more > .more-link{
+  border-color:rgba(255,255,255,.08)!important;
+  box-shadow:0 10px 26px -16px rgba(0,0,0,.58)!important;
+}
+.v39-no-res{
+  text-align:center;font-size:13px;font-weight:600;
+  color:var(--muted,#6b7280);
+  padding:22px 14px;border-radius:18px;
+  background:var(--card,#fff);
+  border:1px solid rgba(16,18,16,.06);
+  margin:8px 0 14px;
+}
+html[data-theme="dark"] .v39-no-res{
+  background:#15181d;border-color:rgba(255,255,255,.08);
+}
+</style>
+<script id="cp-more-v39">
+/* ===== v39: UNIFIED MASTER SEARCH BAR ON MORE SCREEN ===== */
+(()=>{
+  function mountMoreSearch(){
+    const more = document.getElementById('screen-more');
+    if (!more || document.getElementById('v39-search-wrap')) return;
+    const headerRow = more.firstElementChild;
+    if (!headerRow) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'v39-search-wrap';
+    wrap.className = 'v39-search-wrap';
+    wrap.innerHTML = `<svg class="v39-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.className = 'v39-search-in';
+    input.placeholder = 'Search features, tools, settings...';
+    input.setAttribute('aria-label', 'Search More features');
+
+    const clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'v39-clear-btn';
+    clr.textContent = '×';
+    clr.setAttribute('aria-label', 'Clear search');
+
+    const empty = document.createElement('div');
+    empty.className = 'v39-no-res';
+    empty.style.display = 'none';
+    empty.textContent = 'Koi feature ya tool nahi mila';
+
+    wrap.append(input, clr);
+    more.insertBefore(wrap, headerRow.nextSibling);
+    more.insertBefore(empty, wrap.nextSibling);
+
+    const filterAll = () => {
+      const q = input.value.trim().toLowerCase();
+      clr.classList.toggle('show', q.length > 0);
+
+      // Sync with Counter Pro Tools inner search bar
+      const inner = document.querySelector('#v37-pro-wrap .v37-search');
+      if (inner && inner.value !== input.value) {
+        inner.value = input.value;
+        inner.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      let visibleCards = 0;
+      [...more.children].forEach(el => {
+        if (el === headerRow || el === wrap || el === empty) return;
+        if (el.id === 'cp-v22-pro-card') return;
+        if (!el.matches('.card, .more-link, button, div')) return;
+        if (!q) {
+          el.style.display = '';
+          visibleCards++;
+        } else {
+          const txt = (el.innerText || el.textContent || '').toLowerCase();
+          const hit = txt.includes(q);
+          el.style.display = hit ? '' : 'none';
+          if (hit) visibleCards++;
+        }
+      });
+
+      const proRows = document.querySelectorAll('#v37-pro-wrap .v37-row').length;
+      const proCard = document.getElementById('cp-v22-pro-card');
+      if (proCard) proCard.style.display = (!q || proRows > 0) ? '' : 'none';
+      empty.style.display = (q && visibleCards === 0 && proRows === 0) ? 'block' : 'none';
+    };
+
+    input.oninput = filterAll;
+    clr.onclick = () => { input.value = ''; filterAll(); input.focus(); };
+  }
+
+  if (document.body) mountMoreSearch();
+  else document.addEventListener('DOMContentLoaded', mountMoreSearch);
+  const obs = new MutationObserver(() => mountMoreSearch());
+  if (document.body) obs.observe(document.body, { childList: true });
+})();
+</script>
+
 </body>
 </html>
