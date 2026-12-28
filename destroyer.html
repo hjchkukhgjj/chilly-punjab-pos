@@ -5053,51 +5053,6 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
     }
     v.append(pinCard);
 
-    /* Read-only Deleted Bills Log from pos_records_audit */
-    const audCard = document.createElement('div');
-    audCard.className = 'v33-mod-card';
-    audCard.innerHTML = '<h3>Deleted Bills Log</h3><p>Read-only history from Supabase <code>pos_records_audit</code>.</p>';
-    const listBox = document.createElement('div');
-    const loadAudBtn = btn('Load Deleted Bills', async () => {
-      loadAudBtn.disabled = true;
-      loadAudBtn.textContent = 'Loading...';
-      listBox.innerHTML = '';
-      try {
-        if (!db) throw new Error('Supabase not connected');
-        const { data, error } = await db
-          .from('pos_records_audit')
-          .select('*')
-          .order('changed_at', { ascending: false })
-          .limit(30);
-        if (error) throw error;
-        const rows = (data || []).filter(r => {
-          const op = String(r.op || r.operation || r.action || '').toUpperCase();
-          const kind = String(r.kind || r.old_data?.kind || r.old_row?.kind || '').toLowerCase();
-          return op.includes('DEL') && (!kind || kind === 'bill');
-        });
-        if (!rows.length) {
-          listBox.innerHTML = '<p style="margin:8px 0 0">No deleted bill entries found.</p>';
-        } else {
-          rows.forEach(r => {
-            const oldObj = r.old_data || r.old_row || r.record_data || {};
-            const d = oldObj.data || oldObj;
-            const num = d.number ?? r.record_id ?? r.row_id ?? '—';
-            const total = d.total ?? d.grandTotal ?? '';
-            const ts = r.changed_at || r.created_at || '';
-            const rowEl = document.createElement('div');
-            rowEl.className = 'v33-audit-row';
-            rowEl.innerHTML = `<b>Bill #${String(num)} ${total !== '' ? '· ' + inr(Number(total) || 0) : ''}</b><span>${ts ? new Date(ts).toLocaleString('en-IN') : ''}</span>`;
-            listBox.append(rowEl);
-          });
-        }
-      } catch (e) {
-        listBox.innerHTML = `<p style="margin:8px 0 0;color:#b91c1c">${String(e.message || e)}</p>`;
-      }
-      loadAudBtn.disabled = false;
-      loadAudBtn.textContent = 'Refresh Deleted Bills';
-    }, 'wide');
-    audCard.append(loadAudBtn, listBox);
-    v.append(audCard);
   };
 })();
 </script>
