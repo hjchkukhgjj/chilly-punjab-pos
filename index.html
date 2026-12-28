@@ -8884,9 +8884,14 @@ paintTestPill();
 
 const prevSave=window.saveState;
 window.saveState=()=>{tagNewTestBills();const ok=prevSave();if(user)soon();return ok};
-window.addEventListener('online',()=>{push();setTimeout(()=>pullSync(true),2500)});
+window.addEventListener('online',()=>{connect().then(()=>{push();setTimeout(()=>pullSync(true),2500)}).catch(()=>{})});
 setInterval(()=>{if(!document.hidden&&user)pullSync(true)},90000);
-push().then(()=>{if(user)setTimeout(()=>pullSync(true),1500)});
+/* Always restore saved login session on boot, even before tab lock settles */
+connect().then(()=>{
+  if(user){
+    setTimeout(()=>{push().then(()=>{setTimeout(()=>pullSync(true),1500)})},400);
+  }
+}).catch(()=>{});
 })();
 </script>
 <style id="premium-finish-2">
