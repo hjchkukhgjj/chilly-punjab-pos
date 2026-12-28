@@ -4,7 +4,7 @@
   "short_name": "CP Ops",
   "description": "Chilly Punjab Owner Operations & Monitoring Console",
   "start_url": "/chilly-punjab-pos/destroyer.html",
-  "scope": "/chilly-punjab-pos/",
+  "scope": "/chilly-punjab-pos/destroyer.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f6f2",
