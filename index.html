@@ -1836,6 +1836,127 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
     body.sheet-is-open .app-shell { transform: none !important; opacity: 1 !important; }
   }
 </style>
+<style id="final-button-craft">
+  /* Clean horizontal tool strips (zero ugly scrollbars, silky snap) */
+  .tool-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 2px 0 10px;
+    margin-bottom: 6px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tool-strip::-webkit-scrollbar { display: none; }
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--glass-sheen);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease;
+    white-space: nowrap;
+  }
+  .tool-pill svg { flex-shrink: 0; opacity: 0.85; }
+  .tool-pill:active { transform: scale(0.94); }
+
+  /* Uniform crisp button polish (preserving exact theme colors) */
+  .btn {
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+  .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .chip-row {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .icon-circle {
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+  }
+  .icon-circle:active { transform: scale(0.90); }
+  .live-clock {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    opacity: 0.78;
+    margin-left: 6px;
+  }
+
+  /* Spotlight Quick Command Dock */
+  #sheet-quick-cmd { z-index: 96; align-items: flex-start; padding-top: 8vh; }
+  #sheet-quick-cmd .sheet {
+    border-radius: 24px !important;
+    max-width: 420px;
+    margin: 0 12px;
+    padding: 14px !important;
+    max-height: 76vh;
+  }
+  .cmd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  }
+  .cmd-item:hover, .cmd-item:active {
+    background: var(--glass-2);
+    border-color: var(--glass-border);
+    transform: scale(0.99);
+  }
+  .cmd-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .cmd-icon {
+    width: 34px; height: 34px; flex-shrink: 0;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    display: grid; place-items: center;
+    color: var(--text);
+  }
+  .cmd-title { font-size: 13.5px; font-weight: 700; letter-spacing: -0.015em; }
+  .cmd-sub { font-size: 11px; color: var(--muted); }
+  .cmd-kbd {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    flex-shrink: 0;
+  }
+</style>
 </head>
 <body>
   <div id="splash-screen" class="splash-screen" onclick="this.classList.add('hide')" aria-hidden="true">
@@ -1863,6 +1984,7 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
           </div>
         </div>
         <div class="top-actions">
+          <button class="icon-circle" id="btn-quick-cmd" title="Quick Command Dock" aria-label="Quick actions" onclick="openQuickCmd()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
           <button class="icon-circle" id="btn-privacy-toggle" title="Hide / Show Amounts" aria-label="Toggle privacy mode" onclick="togglePrivacyMode()"></button>
           <button class="icon-circle" id="btn-theme-toggle" title="Switch Theme" aria-label="Toggle theme"></button>
           <button class="icon-circle role-circle" id="home-role-badge" title="Switch Role" onclick="switchTab('more')">O</button>
@@ -1872,7 +1994,7 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
       <div class="hero-card">
         <div class="hero-top">
           <span style="display:inline-flex;align-items:center;gap:8px;">Today’s sales <span class="live-pill">Live</span></span>
-          <span id="home-date">Tue, 22 Dec</span>
+          <span><span id="home-date">Tue, 22 Dec</span><span id="home-live-clock" class="live-clock"></span></span>
         </div>
         <div id="home-today-sales" class="hero-amount tabular secret-amt">₹0</div>
         <div id="home-delta" class="hero-delta">▾ 0% vs yesterday</div>
@@ -1975,17 +2097,17 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
 
     <!-- TABLES SCREEN -->
     <section id="screen-tables" class="screen">
-      <div class="tables-header">
+      <div class="tables-header" style="margin-bottom:8px;">
         <h1 class="page-title" style="margin:0;">Tables</h1>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          <button class="btn btn-sm" onclick="openMenuQR()">QR</button>
-          <button class="btn btn-sm" onclick="openTokenBoard()">Tokens</button>
-          <button class="btn btn-sm" onclick="openHappyHour()">Happy Hr <span id="hh-header-dot" style="display:none;width:6px;height:6px;border-radius:999px;background:var(--accent);margin-left:3px;vertical-align:middle;"></span></button>
-          <button class="btn btn-sm" onclick="openWaitlist()">Waitlist <span id="tables-wait-badge" class="badge badge-warn" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
-          <button class="btn btn-sm" onclick="openOnlineOrders()">Online <span id="tables-online-badge" class="badge-live" style="display:none;">0</span></button>
-          <button class="btn btn-sm" onclick="openKDS()">KDS <span id="tables-kds-badge" class="badge badge-green" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
-          <button class="btn btn-sm btn-green" onclick="openOrderSheet('takeaway')">+ Takeaway</button>
-        </div>
+        <button class="btn btn-sm btn-green" onclick="openOrderSheet('takeaway')">+ Takeaway</button>
+      </div>
+      <div class="tool-strip" aria-label="Table tools">
+        <button class="tool-pill" onclick="openKDS()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M6 12h12"/><path d="M4 18h16"/><path d="M6 12a6 6 0 0 1 12 0"/></svg><span>KDS</span><span id="tables-kds-badge" class="badge badge-green" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
+        <button class="tool-pill" onclick="openOnlineOrders()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg><span>Online</span><span id="tables-online-badge" class="badge-live" style="display:none;">0</span></button>
+        <button class="tool-pill" onclick="openTokenBoard()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg><span>Tokens</span></button>
+        <button class="tool-pill" onclick="openWaitlist()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><span>Waitlist</span><span id="tables-wait-badge" class="badge badge-warn" style="padding:1px 6px;font-size:10px;display:none;">0</span></button>
+        <button class="tool-pill" onclick="openHappyHour()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.6 5.7 21l2.3-7.2-6-4.4h7.6z"/></svg><span>Happy Hr</span><span id="hh-header-dot" style="display:none;width:6px;height:6px;border-radius:999px;background:var(--accent);vertical-align:middle;"></span></button>
+        <button class="tool-pill" onclick="openMenuQR()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/></svg><span>QR</span></button>
       </div>
       <div class="table-legend" style="flex-wrap:wrap;gap:10px;">
         <span><span class="leg-box leg-free"></span>Free</span>
@@ -3129,6 +3251,18 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
           <button class="btn btn-block" style="justify-content:space-between;" onclick="addQuickCombo('momo')"><span>Tandoori Momos + Any Roll</span><strong style="color:var(--accent);">10% Off</strong></button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- SPOTLIGHT QUICK COMMAND DOCK -->
+  <div id="sheet-quick-cmd" class="sheet-overlay">
+    <div class="sheet">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--glass-border);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="quick-cmd-input" class="input" type="search" placeholder="Jump anywhere or run action..." style="flex:1;margin:0;border:none;background:transparent;padding:4px 0;" oninput="renderQuickCmd()" />
+        <button class="btn btn-sm" onclick="closeSheet('sheet-quick-cmd')">Esc</button>
+      </div>
+      <div id="quick-cmd-list" style="display:flex;flex-direction:column;gap:2px;max-height:56vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -7870,7 +8004,63 @@ Allowed action objects (leave [] for read-only questions):
       toast(`UPI QR ready for ₹${sum}!`);
     }
 
-    function renderAll() { renderCurrent(); updateOnlineSyncIndicators(); updateAIStatusUI(); updateWaitBadge(); updateHappyHourUI(); }
+    /* ========= SPOTLIGHT QUICK COMMAND DOCK ========= */
+    const QUICK_CMDS = [
+      { title: 'New Takeaway Bill', sub: 'Start fast counter order', key: 'N', run: () => openOrderSheet('takeaway') },
+      { title: 'CP AI Manager', sub: 'Voice, Gemini chat & bill photo scanner', key: 'AI', run: () => openCPAI() },
+      { title: 'Live KDS Kitchen', sub: 'Kitchen tickets with HOLD / FIRE', key: 'K', run: () => openKDS() },
+      { title: 'Pickup Token TV Board', sub: 'Counter Preparing vs Ready display', key: 'T', run: () => openTokenBoard() },
+      { title: 'Online Orders', sub: 'Live Lovable ordering app sync', key: 'O', run: () => openOnlineOrders() },
+      { title: 'Waitlist & Queue', sub: 'Waiting guests & WhatsApp Ready', key: 'W', run: () => openWaitlist() },
+      { title: 'Inventory, Waste & AvT', sub: 'Stock, low-stock PO & variance check', key: 'I', run: () => openInventory() },
+      { title: 'Happy Hour & Combos', sub: 'Auto % discount & 1-tap combos', key: 'H', run: () => openHappyHour() },
+      { title: 'Menu & Dish Margin %', sub: 'Edit items, selling & making cost', key: 'M', run: () => openMenuManager() },
+      { title: 'Customers & Udhaar', sub: 'CRM loyalty points & khata ledger', key: 'C', run: () => openCRM() },
+      { title: 'Day Closing', sub: 'Cash drawer & Executive Night Summary', key: 'D', run: () => openDayClosing() },
+      { title: 'Weekly Scorecard (PNG)', sub: 'Export dark-gold 7-day owner card', key: 'S', run: () => downloadWeeklyScorecardPNG() },
+      { title: 'Table Menu QR Card', sub: 'Printable scan-to-order QR', key: 'Q', run: () => openMenuQR() },
+      { title: 'Reports & Analytics', sub: 'Daily, weekly & monthly charts', key: 'R', run: () => switchTab('reports') }
+    ];
+    function openQuickCmd() {
+      const inp = document.getElementById('quick-cmd-input');
+      if (inp) inp.value = '';
+      renderQuickCmd();
+      openSheet('sheet-quick-cmd');
+      setTimeout(() => { if (inp) inp.focus(); }, 120);
+    }
+    function renderQuickCmd() {
+      const wrap = document.getElementById('quick-cmd-list');
+      if (!wrap) return;
+      const q = (document.getElementById('quick-cmd-input')?.value || '').toLowerCase().trim();
+      const hits = QUICK_CMDS.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
+      wrap.innerHTML = hits.length ? hits.map(c => {
+        const idx = QUICK_CMDS.indexOf(c);
+        return `<button class="cmd-item" onclick="runQuickCmd(${idx})">
+          <div class="cmd-item-left">
+            <div class="cmd-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+            <div><div class="cmd-title">${escapeHtml(c.title)}</div><div class="cmd-sub">${escapeHtml(c.sub)}</div></div>
+          </div>
+          <span class="cmd-kbd">${escapeHtml(c.key)}</span>
+        </button>`;
+      }).join('') : '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:18px 0;">No matching action</div>';
+    }
+    function runQuickCmd(idx) {
+      const c = QUICK_CMDS[idx];
+      closeSheet('sheet-quick-cmd');
+      if (c && typeof c.run === 'function') { tapHaptic(); c.run(); }
+    }
+
+    /* ========= LIVE SHIFT CLOCK ========= */
+    function updateLiveClock() {
+      const el = document.getElementById('home-live-clock');
+      if (!el) return;
+      const d = new Date();
+      el.textContent = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+
+    function renderAll() { renderCurrent(); updateOnlineSyncIndicators(); updateAIStatusUI(); updateWaitBadge(); updateHappyHourUI(); updateLiveClock(); }
     applyTheme();
     renderAll();
     startOnlinePolling();
