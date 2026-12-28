@@ -11322,5 +11322,301 @@ nav button.active svg,.nav-item.active svg,.bottom-nav .active svg,.tab.active s
 })();
 </script>
 
+<script id="cp-v33-suite">
+/* ===== v33: LOYALTY STAMPS + KITCHEN PREP TIMER + HAPPY HOUR OFFERS + SUPPLIER REORDER ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const LOY_KEY = 'cp_v33_loyalty';
+  const KOT_KEY = 'cp_v33_kot_timers';
+  const SUP_KEY = 'cp_v33_suppliers';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const loadPos = () => { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } };
+  const loadJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  function sheet(title, builder){
+    const old = document.getElementById('v33-ov');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'v33-ov'; ov.className = 'v25-ov';
+    const sh = document.createElement('div');
+    sh.className = 'v25-sh';
+    sh.style.maxHeight = '84vh';
+    sh.style.overflowY = 'auto';
+    sh.innerHTML = `<h3>${esc(title)}</h3>`;
+    builder(sh, () => ov.remove());
+    const closeB = document.createElement('button');
+    closeB.type = 'button'; closeB.className = 'v25-close'; closeB.textContent = 'Close';
+    closeB.onclick = () => ov.remove();
+    sh.append(closeB);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  /* 1. Customer Loyalty / Stamp Card (5 visits = ₹50 Off) */
+  function openLoyalty(){
+    sheet('Loyalty Stamps (5 Visits = ₹50 Off)', sh => {
+      const phIn = document.createElement('input');
+      phIn.type = 'tel'; phIn.className = 'v25-in'; phIn.placeholder = 'Customer Phone (10 digits)';
+      const nmIn = document.createElement('input');
+      nmIn.type = 'text'; nmIn.className = 'v25-in'; nmIn.placeholder = 'Customer Name (optional)';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Enter phone to check stamps';
+      const stampsBox = document.createElement('div');
+      stampsBox.style.cssText = 'display:flex;gap:8px;justify-content:center;padding:8px 0;';
+      const act = document.createElement('div'); act.className = 'v25-chips';
+
+      const getCount = ph => {
+        const clean = ph.replace(/\D/g, '').slice(-10);
+        if (!clean) return { clean: '', name: '', count: 0, totalBills: 0 };
+        const pos = loadPos();
+        const billHits = Array.isArray(pos.bills)
+          ? pos.bills.filter(b => !b.cancelled && String(b.customerPhone || b.phone || '').replace(/\D/g, '').endsWith(clean)).length
+          : 0;
+        const map = loadJson(LOY_KEY, {});
+        const rec = map[clean] || { name: '', bonus: 0, redeemed: 0 };
+        const total = billHits + (Number(rec.bonus) || 0) - (Number(rec.redeemed) || 0);
+        return { clean, name: rec.name || '', count: Math.max(0, total), totalBills: billHits };
+      };
+
+      const render = () => {
+        const info = getCount(phIn.value);
+        stampsBox.innerHTML = '';
+        if (!info.clean || info.clean.length < 6) {
+          res.textContent = 'Enter at least 6 digits of phone';
+          return;
+        }
+        const mod = info.count % 5;
+        const ready = info.count >= 5;
+        for (let i = 1; i <= 5; i++) {
+          const filled = ready ? true : i <= mod;
+          const d = document.createElement('span');
+          d.style.cssText = `width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:2px solid ${filled ? '#16a34a' : '#d4d4d0'};background:${filled ? '#ecfdf3' : '#fff'};color:${filled ? '#15803d' : '#9ca3af'};`;
+          d.textContent = filled ? '★' : String(i);
+          stampsBox.append(d);
+        }
+        res.innerHTML = ready
+          ? `🎉 <b>Reward Ready!</b> ${esc(info.name || info.clean)} has <b>${info.count}</b> visits — give <b>₹50 Off</b>!`
+          : `<b>${esc(info.name || info.clean)}</b>: ${mod}/5 stamps (${5 - mod} more visit${5 - mod === 1 ? '' : 's'} for ₹50 Off)`;
+      };
+
+      const addB = document.createElement('button');
+      addB.type = 'button'; addB.className = 'v25-chip k'; addB.textContent = '+1 Stamp';
+      addB.onclick = () => {
+        const clean = phIn.value.replace(/\D/g, '').slice(-10);
+        if (clean.length < 6) { res.textContent = 'Enter valid phone first'; return; }
+        const map = loadJson(LOY_KEY, {});
+        const rec = map[clean] || { name: '', bonus: 0, redeemed: 0 };
+        if (nmIn.value.trim()) rec.name = nmIn.value.trim();
+        rec.bonus = (Number(rec.bonus) || 0) + 1;
+        map[clean] = rec;
+        saveJson(LOY_KEY, map);
+        render();
+      };
+
+      const redB = document.createElement('button');
+      redB.type = 'button'; redB.className = 'v25-chip'; redB.textContent = 'Redeem ₹50 Off';
+      redB.onclick = () => {
+        const info = getCount(phIn.value);
+        if (!info.clean || info.count < 5) { res.textContent = 'Need 5 stamps to redeem ₹50 Off'; return; }
+        const map = loadJson(LOY_KEY, {});
+        const rec = map[info.clean] || { name: '', bonus: 0, redeemed: 0 };
+        rec.redeemed = (Number(rec.redeemed) || 0) + 5;
+        map[info.clean] = rec;
+        saveJson(LOY_KEY, map);
+        render();
+      };
+
+      const waB = document.createElement('button');
+      waB.type = 'button'; waB.className = 'v25-chip'; waB.textContent = 'WhatsApp Status';
+      waB.onclick = () => {
+        const info = getCount(phIn.value);
+        if (!info.clean) return;
+        const txt = info.count >= 5
+          ? `Namaste${info.name ? ' ' + info.name : ''}! Chilly Punjab mein aapka ₹50 Off Loyalty Reward ready hai (${info.count} visits). Agli baar order par redeem karein!`
+          : `Namaste${info.name ? ' ' + info.name : ''}! Chilly Punjab Loyalty card: ${info.count % 5}/5 stamps complete. Sirf ${5 - (info.count % 5)} visits aur ₹50 Off ke liye!`;
+        window.open(`https://wa.me/91${info.clean}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+      };
+
+      phIn.oninput = render;
+      act.append(addB, redB, waB);
+      sh.append(phIn, nmIn, stampsBox, act, res);
+    });
+  }
+
+  /* 2. Kitchen Prep Timer (KOT Aging Alert) */
+  function openKitchenTimer(){
+    sheet('Kitchen Prep Timer (KOT Alert)', sh => {
+      const labelIn = document.createElement('input');
+      labelIn.type = 'text'; labelIn.className = 'v25-in'; labelIn.placeholder = 'Table / Token (e.g., T4 or Token 12)';
+      const noteIn = document.createElement('input');
+      noteIn.type = 'text'; noteIn.className = 'v25-in'; noteIn.placeholder = 'Order Note (e.g., 2 Butter Naan, Paneer)';
+      const addB = document.createElement('button');
+      addB.type = 'button'; addB.className = 'v25-chip k'; addB.textContent = '+ Start KOT Timer';
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px;';
+
+      const render = () => {
+        const arr = loadJson(KOT_KEY, []);
+        list.innerHTML = '';
+        if (!arr.length) {
+          list.innerHTML = '<div class="v25-res">No active KOT timers. Add one above!</div>';
+          return;
+        }
+        arr.forEach(item => {
+          const mins = Math.floor((Date.now() - item.ts) / 60000);
+          const color = mins >= 25 ? '#dc2626' : mins >= 15 ? '#d97706' : '#15803d';
+          const bg = mins >= 25 ? '#fef2f2' : mins >= 15 ? '#fffbeb' : '#ecfdf3';
+          const row = document.createElement('div');
+          row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:${bg};border:1px solid ${color}33;font-size:13px;`;
+          row.innerHTML = `<span><b>${esc(item.label)}</b><br><small style="color:#555">${esc(item.note || 'Preparing')}</small></span><span style="display:flex;align-items:center;gap:8px;"><b style="color:${color};font-variant-numeric:tabular-nums;">${mins}m${mins >= 25 ? ' LATE!' : mins >= 15 ? ' !' : ''}</b></span>`;
+          const done = document.createElement('button');
+          done.type = 'button'; done.textContent = 'Done';
+          done.style.cssText = 'border:0;border-radius:999px;padding:5px 10px;background:#101210;color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+          done.onclick = () => { saveJson(KOT_KEY, loadJson(KOT_KEY, []).filter(x => x.id !== item.id)); render(); };
+          row.lastChild.append(done);
+          list.append(row);
+        });
+      };
+
+      addB.onclick = () => {
+        const label = labelIn.value.trim();
+        if (!label) return;
+        const arr = loadJson(KOT_KEY, []);
+        arr.push({ id: Date.now() + '', label, note: noteIn.value.trim(), ts: Date.now() });
+        saveJson(KOT_KEY, arr);
+        labelIn.value = ''; noteIn.value = '';
+        render();
+      };
+
+      sh.append(labelIn, noteIn, addB, list);
+      render();
+      const iv = setInterval(() => {
+        if (!document.getElementById('v33-ov')) { clearInterval(iv); return; }
+        render();
+      }, 30000);
+    });
+  }
+
+  /* 3. Happy Hour / Festival Auto-Discount Calculator */
+  function openOffers(){
+    sheet('Happy Hour & Offers', sh => {
+      const hr = new Date().getHours();
+      const isHappy = hr >= 16 && hr < 19;
+      const isLunch = hr >= 12 && hr < 15;
+      const amtIn = document.createElement('input');
+      amtIn.type = 'number'; amtIn.className = 'v25-in'; amtIn.placeholder = 'Bill Amount (₹)';
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      const res = document.createElement('div');
+      res.className = 'v25-res';
+      res.textContent = isHappy
+        ? 'Active Now: Happy Hour (4–7 PM) — 15% Off!'
+        : isLunch
+          ? 'Active Now: Lunch Combo (12–3 PM) — 10% Off!'
+          : 'Select an offer preset below';
+
+      const presets = [
+        ['Lunch 10%', 10, isLunch],
+        ['Happy Hr 15%', 15, isHappy],
+        ['Family 12%', 12, false],
+        ['Festival 20%', 20, false],
+        ['VIP 25%', 25, false]
+      ];
+      presets.forEach(([lbl, pct, active]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'v25-chip' + (active ? ' k' : ''); b.textContent = lbl;
+        b.onclick = () => {
+          const base = Number(amtIn.value) || 0;
+          if (!base) { res.textContent = 'Enter bill amount first'; return; }
+          const off = Math.round(base * (pct / 100));
+          res.innerHTML = `<b>${lbl}</b>: Save <b>${fmt(off)}</b> → Final <b>${fmt(base - off)}</b>`;
+        };
+        chips.append(b);
+      });
+      sh.append(amtIn, chips, res);
+    });
+  }
+
+  /* 4. Supplier Contact & Reorder List */
+  function openSuppliers(){
+    sheet('Suppliers & Quick Reorder', sh => {
+      const nmIn = document.createElement('input');
+      nmIn.type = 'text'; nmIn.className = 'v25-in'; nmIn.placeholder = 'Supplier (e.g., Dairy / Sabzi / Gas)';
+      const phIn = document.createElement('input');
+      phIn.type = 'tel'; phIn.className = 'v25-in'; phIn.placeholder = 'Phone Number (10 digits)';
+      const itIn = document.createElement('input');
+      itIn.type = 'text'; itIn.className = 'v25-in'; itIn.placeholder = 'Default Order Note (e.g., 5kg Paneer)';
+      const addB = document.createElement('button');
+      addB.type = 'button'; addB.className = 'v25-chip k'; addB.textContent = '+ Save Supplier';
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px;';
+
+      const render = () => {
+        const arr = loadJson(SUP_KEY, []);
+        list.innerHTML = '';
+        if (!arr.length) {
+          list.innerHTML = '<div class="v25-res">No suppliers saved yet. Add Dairy, Sabzi, Gas above!</div>';
+          return;
+        }
+        arr.forEach(s => {
+          const row = document.createElement('div');
+          row.style.cssText = 'padding:10px 12px;border-radius:12px;background:#f7f6f2;font-size:13px;';
+          row.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><b>${esc(s.name)}</b><span style="color:#6c756e;font-size:12px;">${esc(s.phone)}</span></div><div style="font-size:12px;color:#555;margin:3px 0 8px;">${esc(s.note || 'Regular supply')}</div>`;
+          const btns = document.createElement('div');
+          btns.style.cssText = 'display:flex;gap:6px;';
+          const callB = document.createElement('a');
+          callB.href = `tel:+91${s.phone}`; callB.textContent = 'Call';
+          callB.style.cssText = 'flex:1;text-align:center;text-decoration:none;padding:6px 10px;border-radius:999px;background:#101210;color:#fff;font-size:11.5px;font-weight:700;';
+          const waB = document.createElement('a');
+          waB.href = `https://wa.me/91${s.phone}?text=${encodeURIComponent(`Namaste ${s.name}, Chilly Punjab se order: ${s.note || 'Please call back.'}`)}`;
+          waB.target = '_blank'; waB.rel = 'noopener'; waB.textContent = 'WhatsApp Order';
+          waB.style.cssText = 'flex:1.4;text-align:center;text-decoration:none;padding:6px 10px;border-radius:999px;background:#ecfdf3;color:#15803d;font-size:11.5px;font-weight:700;';
+          const delB = document.createElement('button');
+          delB.type = 'button'; delB.textContent = '×';
+          delB.style.cssText = 'border:0;background:none;color:#dc2626;font-size:18px;font-weight:800;cursor:pointer;padding:0 6px;';
+          delB.onclick = () => { saveJson(SUP_KEY, loadJson(SUP_KEY, []).filter(x => x.id !== s.id)); render(); };
+          btns.append(callB, waB, delB);
+          row.append(btns);
+          list.append(row);
+        });
+      };
+
+      addB.onclick = () => {
+        const name = nmIn.value.trim();
+        const phone = phIn.value.replace(/\D/g, '').slice(-10);
+        if (!name || phone.length < 10) return;
+        const arr = loadJson(SUP_KEY, []);
+        arr.push({ id: Date.now() + '', name, phone, note: itIn.value.trim() });
+        saveJson(SUP_KEY, arr);
+        nmIn.value = ''; phIn.value = ''; itIn.value = '';
+        render();
+      };
+
+      sh.append(nmIn, phIn, itIn, addB, list);
+      render();
+    });
+  }
+
+  function mountV33(){
+    const card = document.getElementById('cp-v22-pro-card');
+    if (!card || document.getElementById('v33-loyalty')) return;
+    const grid = card.querySelector('.btn-grid');
+    if (!grid) return;
+    [['v33-loyalty', 'Loyalty Stamps', openLoyalty],
+     ['v33-timer', 'Kitchen Timer', openKitchenTimer],
+     ['v33-offers', 'Happy Hour', openOffers],
+     ['v33-sup', 'Suppliers', openSuppliers]].forEach(([id, lbl, fn]) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.id = id; b.textContent = lbl; b.onclick = fn;
+      grid.append(b);
+    });
+  }
+  const obs = new MutationObserver(() => mountV33());
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); mountV33(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); mountV33(); });
+})();
+</script>
+
 </body>
 </html>

@@ -6457,4 +6457,231 @@ nav button{
 }
 </style>
 
+<style id="cp-v49-suite-css">
+/* ===== v49: MONTHLY GOAL CARD + CUSTOM DATE-RANGE REPORT (ZERO AUTO-REFRESH) ===== */
+.v49-range-card{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.07);
+  border-radius:18px;
+  padding:12px 13px;
+  margin:0 0 12px;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 8px 24px -12px rgba(16,18,16,.08);
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+}
+.v49-range-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:8px;
+}
+.v49-range-row input{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding:8px 10px!important;
+  border-radius:12px!important;
+  border:1px solid rgba(16,18,16,.12)!important;
+  font-size:12.5px!important;
+  background:#f7f6f2!important;
+  color:#101210!important;
+}
+.v49-range-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:12px;font-weight:700;color:#4b5563;
+}
+.v49-range-foot strong{color:#101210;font-variant-numeric:tabular-nums}
+.v49-range-btns{display:flex;gap:6px}
+.v49-mini-btn{
+  border:0;border-radius:999px;padding:6px 12px;
+  font-size:11.5px;font-weight:800;cursor:pointer;
+}
+.v49-mini-btn.pri{background:#101210;color:#fff}
+.v49-mini-btn.sec{background:#ecfdf3;color:#15803d}
+.v49-mini-btn.clr{background:#f3f4f6;color:#374151}
+.v49-month-card{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.07);
+  border-radius:20px;
+  padding:14px 15px;
+  margin-top:12px;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 8px 24px -12px rgba(16,18,16,.08);
+  cursor:pointer;
+}
+.v49-month-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:6px;
+}
+.v49-month-lbl{font-size:11.5px;font-weight:700;color:#68706a;text-transform:uppercase;letter-spacing:.03em}
+.v49-growth{
+  font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;
+  font-variant-numeric:tabular-nums;
+}
+.v49-growth.up{background:#ecfdf3;color:#15803d}
+.v49-growth.dn{background:#fef2f2;color:#b91c1c}
+.v49-growth.eq{background:#f3f4f6;color:#4b5563}
+.v49-month-val{
+  font-family:var(--fd)!important;
+  font-size:22px;font-weight:800;color:#101210;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+.v49-month-sub{font-size:11.5px;color:#68706a;margin:3px 0 8px;font-variant-numeric:tabular-nums}
+</style>
+<script id="cp-v49-suite">
+/* ===== v49: MONTHLY REVENUE GOAL + CUSTOM FROM/TO DATE-RANGE REPORT ===== */
+(()=>{
+  const MT_KEY = 'cp_monthly_target_v49';
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => {
+    const s = String(b?.status || '').toLowerCase();
+    return Boolean(b?.cancelled || s === 'cancelled' || s === 'voided' || s === 'refunded');
+  };
+  const getMT = () => {
+    const n = Number(localStorage.getItem(MT_KEY));
+    return n > 0 ? n : 450000;
+  };
+  const ym = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+  /* 1. HOME: Monthly Revenue Goal & Last Month Comparison */
+  const prevOv49 = PAGES.Overview;
+  PAGES.Overview = v => {
+    prevOv49(v);
+    if (v.querySelector('.v49-month-card')) return;
+    const live = getRaw().filter(r => r.kind === 'bill' && r.data && !isCanc(r.data)).map(r => r.data);
+    if (!live.length) return;
+    const now = new Date();
+    const curYm = ym(now);
+    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevYm = ym(prevDate);
+
+    const curBills = live.filter(b => { const d = new Date(b.date); return !isNaN(d) && ym(d) === curYm; });
+    const prevBills = live.filter(b => { const d = new Date(b.date); return !isNaN(d) && ym(d) === prevYm; });
+    const curSum = curBills.reduce((s, b) => s + amt(b), 0);
+    const prevSum = prevBills.reduce((s, b) => s + amt(b), 0);
+    const target = getMT();
+    const pct = Math.min(100, Math.round((curSum / target) * 100));
+
+    let gCls = 'eq', gTxt = 'First month';
+    if (prevSum > 0) {
+      const diffPct = Math.round(((curSum - prevSum) / prevSum) * 100);
+      gCls = diffPct >= 0 ? 'up' : 'dn';
+      gTxt = `${diffPct >= 0 ? '↑' : '↓'} ${Math.abs(diffPct)}% vs last mo`;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'v49-month-card';
+    card.title = 'Tap to edit monthly revenue goal';
+    card.innerHTML = `
+      <div class="v49-month-top">
+        <span class="v49-month-lbl">${now.toLocaleDateString('en-IN', { month: 'long' })} Revenue Goal</span>
+        <span class="v49-growth ${gCls}">${gTxt}</span>
+      </div>
+      <div class="v49-month-val">${inr(curSum)}</div>
+      <div class="v49-month-sub">${curBills.length} bills · Target ${inr(target)} (${pct}%) · Last mo: ${inr(prevSum)}</div>
+      <div class="v43-bar"><div class="v43-bar-fill" style="width:${pct}%"></div></div>`;
+    card.onclick = () => {
+      const val = prompt('Set Monthly Revenue Goal (₹):', String(target));
+      if (!val) return;
+      const n = Number(val.replace(/[^\d.]/g, ''));
+      if (n > 0) {
+        localStorage.setItem(MT_KEY, String(Math.round(n)));
+        say(`Monthly goal updated to ${inr(n)}`);
+        draw();
+      }
+    };
+    const anchor = v.querySelector('.v43-card') || v.querySelector('.v40-stat-row') || v.querySelector('.v19-hero');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+  };
+
+  /* 2. BILLS: Custom Date-Range Filter (From → To) + Range CSV Export */
+  let rangeFrom = '', rangeTo = '';
+  const prevBills49 = PAGES.BillRecords;
+  PAGES.BillRecords = v => {
+    prevBills49(v);
+    const tb = v.querySelector('.v11-toolbar');
+    const grid = v.querySelector('.wb-grid');
+    if (!tb || !grid || v.querySelector('.v49-range-card')) return;
+
+    const rc = document.createElement('div');
+    rc.className = 'v49-range-card';
+    rc.innerHTML = `
+      <div class="v49-range-row">
+        <input type="date" id="v49-from" aria-label="From date" value="${rangeFrom}">
+        <input type="date" id="v49-to" aria-label="To date" value="${rangeTo}">
+      </div>
+      <div class="v49-range-foot">
+        <span id="v49-sum">Filter by date range</span>
+        <div class="v49-range-btns">
+          <button type="button" class="v49-mini-btn clr" id="v49-clr">Reset</button>
+          <button type="button" class="v49-mini-btn sec" id="v49-csv">CSV</button>
+        </div>
+      </div>`;
+    tb.parentNode.insertBefore(rc, tb.nextSibling);
+
+    const fromIn = rc.querySelector('#v49-from');
+    const toIn = rc.querySelector('#v49-to');
+    const sumEl = rc.querySelector('#v49-sum');
+
+    const getMatches = () => {
+      const rows = getRaw().filter(r => r.kind === 'bill' && r.data);
+      const fTs = rangeFrom ? new Date(rangeFrom + 'T00:00:00').getTime() : 0;
+      const tTs = rangeTo ? new Date(rangeTo + 'T23:59:59').getTime() : Infinity;
+      return rows.filter(r => {
+        const dt = new Date(r.data.date || 0).getTime();
+        if (isNaN(dt)) return false;
+        return dt >= fTs && dt <= tTs;
+      });
+    };
+
+    const applyRange = () => {
+      rangeFrom = fromIn.value;
+      rangeTo = toIn.value;
+      const matches = getMatches();
+      if (!rangeFrom && !rangeTo) {
+        sumEl.textContent = 'Filter by date range';
+        grid.querySelectorAll('.wb-box').forEach(b => { b.style.display = ''; });
+        return;
+      }
+      const allowed = new Set(matches.map(r => `Bill #${String(r.data.number ?? r.id)}`));
+      const tot = matches.filter(r => !isCanc(r.data)).reduce((s, r) => s + amt(r.data), 0);
+      sumEl.innerHTML = `<strong>${matches.length}</strong> bills · <strong>${inr(tot)}</strong>`;
+      grid.querySelectorAll('.wb-box').forEach(box => {
+        const lbl = box.querySelector('.wb-num')?.textContent?.trim() || '';
+        box.style.display = allowed.has(lbl) ? '' : 'none';
+      });
+    };
+
+    fromIn.onchange = applyRange;
+    toIn.onchange = applyRange;
+    rc.querySelector('#v49-clr').onclick = () => {
+      fromIn.value = ''; toIn.value = '';
+      applyRange();
+    };
+    rc.querySelector('#v49-csv').onclick = () => {
+      const rows = getMatches();
+      if (!rows.length) { say('No bills in selected range'); return; }
+      const escCsv = x => `"${String(x ?? '').replace(/"/g, '""')}"`;
+      const out = ['Bill#,Date,Customer,Payment,Amount'];
+      rows.forEach(r => {
+        const b = r.data;
+        out.push([escCsv(b.number ?? r.id), escCsv(b.date || ''), escCsv(b.customerName || 'Walk-in'), escCsv(b.payMethod || 'Cash'), escCsv(amt(b))].join(','));
+      });
+      const blob = new Blob([out.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cp-range-bills-${rangeFrom || 'all'}-to-${rangeTo || 'today'}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      say(`Exported ${rows.length} bills`);
+    };
+
+    if (rangeFrom || rangeTo) applyRange();
+  };
+  PAGES.Bills = PAGES.BillRecords;
+  PAGES.Deletion = PAGES.BillRecords;
+})();
+</script>
+
 </body></html>
