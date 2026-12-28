@@ -5744,4 +5744,281 @@ html,body{background:var(--cp-bg)!important;color:var(--cp-ink)!important}
 })();
 </script>
 
+<style id="cp-polish-v38-css">
+/* ===== v38: APPLE-LEVEL POLISH & NATIVE MICRO-EXPERIENCE ===== */
+
+/* Clean 0.45s launch splash */
+#cp-splash-v38{
+  position:fixed;
+  inset:0;
+  z-index:2147483500;
+  background:#f7f6f2;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  transition:opacity .38s cubic-bezier(.22,1,.36,1),visibility .38s ease;
+}
+#cp-splash-v38.hide{opacity:0;visibility:hidden;pointer-events:none}
+#cp-splash-v38 img{
+  width:68px;height:68px;
+  border-radius:20px;
+  box-shadow:0 12px 30px -12px rgba(16,18,16,.28);
+  animation:cpRise .36s cubic-bezier(.22,1,.36,1) both;
+}
+#cp-splash-v38 span{
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:-.02em;
+  color:#101210;
+}
+
+/* Breathing green LIVE dot */
+@keyframes cpPulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.5;transform:scale(.92)}
+}
+.v19-live-pill::before,
+.v19-live::before{
+  animation:cpPulse 2.2s ease-in-out infinite;
+}
+
+/* Shimmer skeleton boxes for Bills loading */
+@keyframes cpShimmer{
+  0%{background-position:-200% 0}
+  100%{background-position:200% 0}
+}
+.v38-skel-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:10px 0 18px;
+}
+.v38-skel{
+  height:78px;
+  border-radius:20px;
+  border:1px solid rgba(16,18,16,.06);
+  background:linear-gradient(90deg,#ffffff 25%,#f1f1ed 50%,#ffffff 75%);
+  background-size:200% 100%;
+  animation:cpShimmer 1.3s ease-in-out infinite;
+}
+
+/* Animated exit when a bill box is deleted */
+.wb-box.v38-bye{
+  opacity:0!important;
+  transform:scale(.82)!important;
+  transition:opacity .26s ease,transform .26s cubic-bezier(.22,1,.36,1)!important;
+}
+
+/* Subtle freshness pill */
+.v38-fresh{
+  font-size:11px;
+  font-weight:700;
+  color:#686d69;
+  padding:3px 9px;
+  border-radius:999px;
+  background:rgba(16,18,16,.045);
+  white-space:nowrap;
+  align-self:center;
+  margin-left:auto;
+}
+
+/* Password input eye toggle & wrong-password shake */
+.v38-pw-wrap{position:relative;width:100%;margin-bottom:10px}
+.v38-pw-wrap .cp-gate-in{margin-bottom:0!important;padding-right:44px!important}
+.v38-eye{
+  position:absolute;
+  right:8px;top:50%;
+  transform:translateY(-50%);
+  width:34px;height:34px;
+  border:0;background:transparent;
+  color:#686d69;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  border-radius:10px;
+}
+.v38-eye:active{background:rgba(16,18,16,.06)}
+@keyframes cpShake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-7px)}
+  40%,80%{transform:translateX(7px)}
+}
+.cp-gate-card.v38-shake{animation:cpShake .34s ease!important}
+.cp-gate-card.v38-shake .cp-gate-in{border-color:#dc2626!important}
+
+/* Offline smart banner */
+#cp-offline-v38{
+  position:fixed;
+  top:-48px;left:50%;
+  transform:translateX(-50%);
+  z-index:2147482000;
+  background:#101210;
+  color:#ffffff;
+  font-size:12px;
+  font-weight:700;
+  padding:7px 14px;
+  border-radius:999px;
+  box-shadow:0 10px 24px rgba(0,0,0,.22);
+  white-space:nowrap;
+  transition:top .22s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;
+}
+#cp-offline-v38.show{top:12px}
+
+/* Smooth spring transition on bottom nav active icon */
+nav button{transition:transform .16s cubic-bezier(.22,1,.36,1),color .16s ease!important}
+nav button:active{transform:scale(.92)!important}
+</style>
+<script id="cp-polish-v38">
+/* ===== v38: SPLASH + ROLLING COUNTER + HAPTICS + SHIMMER + EYE/SHAKE + OFFLINE BANNER ===== */
+(()=>{
+  const buzz = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+  let lastSyncTs = Date.now();
+
+  /* ---- 1. CLEAN 0.45s LAUNCH SPLASH ---- */
+  function mountSplash(){
+    if (document.getElementById('cp-splash-v38')) return;
+    const sp = document.createElement('div');
+    sp.id = 'cp-splash-v38';
+    sp.innerHTML = '<img src="./icon-192.png" alt="CP"><span>Chilly Punjab</span>';
+    document.body.append(sp);
+    setTimeout(() => sp.classList.add('hide'), 420);
+    setTimeout(() => sp.remove(), 860);
+  }
+  if (document.body) mountSplash();
+  else document.addEventListener('DOMContentLoaded', mountSplash);
+
+  /* ---- 2. OFFLINE SMART BANNER ---- */
+  const offPill = document.createElement('div');
+  offPill.id = 'cp-offline-v38';
+  offPill.textContent = 'Offline — showing last synced bills';
+  const mountOff = () => { if (!document.getElementById('cp-offline-v38')) document.body.append(offPill); syncOnlineUI(); };
+  const syncOnlineUI = () => offPill.classList.toggle('show', !navigator.onLine);
+  if (document.body) mountOff();
+  else document.addEventListener('DOMContentLoaded', mountOff);
+  window.addEventListener('offline', syncOnlineUI);
+  window.addEventListener('online', () => {
+    syncOnlineUI();
+    if (typeof loadAll === 'function') loadAll().then(() => { lastSyncTs = Date.now(); if (typeof draw === 'function') draw(); }).catch(() => {});
+  });
+
+  /* ---- 3. SUBTLE HAPTICS ON NAV, CHIPS, & DELETE CONFIRM ---- */
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t) return;
+    if (t.closest('nav button, .v33-chip, .v33-sel-toggle, .v33-pin-key')) buzz(8);
+    if (t.closest('.td-del, .v33-bulk-btn')) buzz(18);
+  }, { passive: true });
+
+  /* ---- 4. ROLLING COUNTER ANIMATION ON HOME HERO SALES ---- */
+  function animateRupee(el, target){
+    if (!el || isNaN(target)) return;
+    const prev = Number(el.dataset.v38Last || 0);
+    if (prev === target) return;
+    el.dataset.v38Last = String(target);
+    const start = performance.now();
+    const dur = 440;
+    const step = now => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const cur = Math.round(prev + (target - prev) * eased);
+      el.textContent = '₹' + cur.toLocaleString('en-IN');
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = (typeof inr === 'function') ? inr(target) : ('₹' + target.toLocaleString('en-IN'));
+    };
+    requestAnimationFrame(step);
+  }
+  const prevOv38 = PAGES.Overview;
+  PAGES.Overview = v => {
+    prevOv38(v);
+    const valEl = v.querySelector('.v19-hero-val');
+    if (valEl) {
+      const num = Number(String(valEl.textContent || '').replace(/[^\d.]/g, '')) || 0;
+      if (num > 0) animateRupee(valEl, num);
+    }
+  };
+
+  /* ---- 5. BILLS: SHIMMER SKELETON WHEN EMPTY/LOADING + "Synced Xs ago" PILL ---- */
+  const prevBills38 = PAGES.BillRecords;
+  PAGES.BillRecords = v => {
+    prevBills38(v);
+    const rawLen = (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data.length : 0;
+    if (!rawLen && navigator.onLine && !v.querySelector('.wb-grid')) {
+      const sg = document.createElement('div');
+      sg.className = 'v38-skel-grid';
+      sg.innerHTML = '<div class="v38-skel"></div><div class="v38-skel"></div><div class="v38-skel"></div><div class="v38-skel"></div>';
+      const firstCard = v.querySelector('.card');
+      if (firstCard) v.insertBefore(sg, firstCard);
+    }
+    const chips = v.querySelector('.v33-chips');
+    if (chips && !chips.querySelector('.v38-fresh')) {
+      const f = document.createElement('span');
+      f.className = 'v38-fresh';
+      const upd = () => {
+        const s = Math.max(0, Math.round((Date.now() - lastSyncTs) / 1000));
+        f.textContent = s < 5 ? 'Just now' : (s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`);
+      };
+      upd();
+      chips.append(f);
+    }
+  };
+  PAGES.Bills = PAGES.BillRecords;
+  PAGES.Deletion = PAGES.BillRecords;
+
+  /* Track lastSyncTs whenever loadAll finishes */
+  if (typeof loadAll === 'function') {
+    const origLoad = loadAll;
+    window.loadAll = async (...args) => {
+      const r = await origLoad(...args);
+      lastSyncTs = Date.now();
+      return r;
+    };
+  }
+
+  /* ---- 6. PASSWORD GATE: EYE SHOW/HIDE ICON + WRONG-PASSWORD SHAKE ---- */
+  const EYE_OPEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF  = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  function enhanceGate(){
+    const ov = document.getElementById('cp-gate-ov');
+    if (!ov) return;
+    ov.querySelectorAll('input.cp-gate-in').forEach(inp => {
+      if (inp.parentElement && inp.parentElement.classList.contains('v38-pw-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'v38-pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.append(inp);
+      const eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'v38-eye';
+      eye.setAttribute('aria-label', 'Show or hide password');
+      eye.innerHTML = EYE_OPEN;
+      eye.onclick = () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        eye.innerHTML = show ? EYE_OFF : EYE_OPEN;
+      };
+      wrap.append(eye);
+    });
+    const errEl = ov.querySelector('.cp-gate-err');
+    const cardEl = ov.querySelector('.cp-gate-card');
+    if (errEl && cardEl && !errEl.dataset.v38Watch) {
+      errEl.dataset.v38Watch = '1';
+      new MutationObserver(() => {
+        if (errEl.textContent && /wrong|match|min/i.test(errEl.textContent)) {
+          buzz(25);
+          cardEl.classList.remove('v38-shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('v38-shake');
+        }
+      }).observe(errEl, { childList: true, characterData: true, subtree: true });
+    }
+  }
+  const gateObs = new MutationObserver(() => enhanceGate());
+  if (document.body) { gateObs.observe(document.body, { childList: true, subtree: true }); enhanceGate(); }
+  else document.addEventListener('DOMContentLoaded', () => { gateObs.observe(document.body, { childList: true, subtree: true }); enhanceGate(); });
+})();
+</script>
+
 </body></html>
