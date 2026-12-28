@@ -2296,17 +2296,17 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
     }, { ledgerIds: [], khataCount: 0, udhaarBills: 0 });
 
     const previewMsg = [
-      `Selected TEST Bills: ${picked.length}`,
+      `Selected Bills: ${picked.length}`,
       `Linked Ledger Entries: ${depSummary.ledgerIds.length}`,
       `Linked Khata Receipts: ${depSummary.khataCount}`,
       `Backup Downloaded: ${BR.backupDoneAt ? when(BR.backupDoneAt) : 'NO (Recommend download first!)'}`,
       depSummary.udhaarBills ? `Warning: ${depSummary.udhaarBills} Udhaar/Khata bill(s) included.` : 'No Khata/Udhaar dependencies.',
       '',
-      'REAL production bills par koi asar nahi hoga.',
-      'Confirm karne ke liye type karein: DELETE TEST'
+      'Ye bills Supabase aur next sync par POS se hatt jayenge.',
+      'Confirm karne ke liye type karein: DELETE'
     ].join('\n');
 
-    ask('TEST Bill Cleanup Preview', previewMsg, 'DELETE TEST', async () => {
+    ask('Delete Bills', previewMsg, 'DELETE', async () => {
       const { uid, email } = await requireAuth();
       const ids = picked.map(e => e.rowId);
       const demoIds = ids.filter(id => /^demo-/i.test(id));
@@ -2367,7 +2367,7 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
 
   /* ---- Main Module Page: PAGES.BillRecords ---- */
   PAGES.BillRecords = v => {
-    v.append(head('Bill Record Mgmt', 'Search, classify, void, refund & test cleanup'));
+    v.append(head('Bills', 'Search, inspect, void & delete'));
     if (!hasLive()) {
       v.append(card(
         el('small', 'Live Supabase pos_records abhi load nahi hua.'),
@@ -2388,7 +2388,7 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
     });
 
     if (BR.selected.size > 0) {
-      v.append(card(btn(`Permanent Cleanup (${BR.selected.size} selected TEST)`, cleanupSelectedTestBills, 'v11-danger-btn wide')));
+      v.append(card(btn(`Delete Selected (${BR.selected.size})`, cleanupSelectedTestBills, 'v11-danger-btn wide')));
     }
 
     /* Classification filter chips */
@@ -2850,7 +2850,8 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
     const dailyReq = goal > monthSales ? Math.ceil((goal - monthSales) / daysLeft) : 0;
 
     const gCard = card(el('h3', 'Monthly Revenue Goal'));
-    gCard.append(el('div', `${inr(monthSales)} / ${goal > 0 ? inr(goal) : 'Set Goal'}`, 'big'));
+    gCard.append(el('div', inr(monthSales), 'big'));
+    if (goal > 0) gCard.append(el('small', `Target: ${inr(goal)}`));
     const tr = el('div', null, 'v17-goal-track');
     const fl = el('div', null, 'v17-goal-fill');
     fl.style.width = pct + '%';
@@ -3587,5 +3588,60 @@ main > button#theme, main > .theme-btn, body > .theme-btn {
   setTimeout(dedupeMoons, 400);
 })();
 </script>
+
+
+<style id="cp-polish-v24">
+/* Hide leftover v10 "THIS PHONE" pill everywhere */
+.pill, .env-pill {
+  display: none !important;
+}
+/* Crisp single-line Owner Intel goal figure */
+.page .big {
+  font-size: 36px !important;
+  line-height: 1.08 !important;
+  margin: 4px 0 4px !important;
+}
+/* Force compact horizontal scrollable pill strip for All/REAL/TEST/etc. */
+.brm-chips, .v11-chips {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 6px !important;
+  padding: 2px 0 8px !important;
+  scrollbar-width: none !important;
+}
+.brm-chips > button, .v11-chips > button {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  margin: 0 !important;
+}
+/* Clean Search + Date row on Bills */
+.v11-toolbar {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin: 4px 0 8px !important;
+}
+.v11-toolbar input, .v11-toolbar select {
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+  padding: 0 10px !important;
+}
+/* Keep confirmation dialog clean & refined */
+#dm pre, #dp {
+  font-family: var(--fb) !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: var(--mut) !important;
+}
+</style>
 
 </body></html>
