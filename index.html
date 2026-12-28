@@ -12099,7 +12099,8 @@ html[data-theme="dark"] .v37-ico.slate{background:rgba(156,163,175,.14);color:#d
 <style id="cp-more-v39-css">
 /* ===== v39: MORE SCREEN MASTER SEARCH BAR & LUXURY POLISH ===== */
 #screen-more{
-  padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
+  padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;
 }
 #screen-more .page-title{
   font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif!important;
@@ -12247,9 +12248,23 @@ html[data-theme="dark"] .v39-no-res{
     clr.onclick = () => { input.value = ''; filterAll(); input.focus(); };
   }
 
-  if (document.body) mountMoreSearch();
-  else document.addEventListener('DOMContentLoaded', mountMoreSearch);
-  const obs = new MutationObserver(() => mountMoreSearch());
+  function pinAfterTitle(){
+    const more = document.getElementById('screen-more');
+    const title = more && more.querySelector('.page-title');
+    const wrap = document.getElementById('v39-search-wrap');
+    const empty = more && more.querySelector('.v39-no-res');
+    if (title && wrap && title.nextElementSibling !== wrap) {
+      title.after(wrap);
+      if (empty) wrap.after(empty);
+    }
+  }
+
+  if (document.body) { mountMoreSearch(); pinAfterTitle(); }
+  else document.addEventListener('DOMContentLoaded', () => { mountMoreSearch(); pinAfterTitle(); });
+  window.addEventListener('load', () => { mountMoreSearch(); pinAfterTitle(); });
+  setTimeout(pinAfterTitle, 120);
+  setTimeout(pinAfterTitle, 600);
+  const obs = new MutationObserver(() => { mountMoreSearch(); pinAfterTitle(); });
   if (document.body) obs.observe(document.body, { childList: true });
 })();
 </script>
