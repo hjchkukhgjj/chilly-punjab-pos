@@ -8639,6 +8639,53 @@ async function auth(mode){
   }catch(e){say(e.message||'Login nahi hua')}
 }
 
+async function clearAllPosAndCloud(){
+  if(state.role!=='Owner')return say('Sirf Owner clear kar sakta hai.');
+  const word=prompt('WARNING: Saare bills, orders, ledger, customers, khata aur expenses delete honge.\n\nAage badhne ke liye type karein: DELETE ALL');
+  if(word!=='DELETE ALL')return say('Cancel ho gaya — kuch delete nahi hua.');
+  const keepMenu=confirm('Menu items aur Settings (UPI, GSTIN, phone, tables layout) bachaye rakhein?\n\nOK = Menu & Settings safe rahenge\nCancel = Sab kuch zero ho jayega');
+  if(confirm('Delete se pehle safety JSON backup download karein? (Recommended)')){
+    try{
+      const blob=new Blob([JSON.stringify(state)],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='chilly-punjab-pre-clear-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    }catch(e){}
+  }
+  const clearDocs=['takeawayCart','customers','expenses','voidedExpenses','khataReceipts','wasteLog','closings','auditLog','billedOnline','statusQueue','kots','stockLog','stockSnap','waitlist','seenOnlineIds'];
+  busy=true;say('Clear ho raha hai…');
+  let cloudMsg='Cloud login nahi tha — sirf local clear hua.';
+  try{
+    if(user){
+      await connect();
+      const {error:e1}=await db.from('pos_records').delete().eq('user_id',user.id).in('kind',['bill','ledger']);
+      if(e1)throw new Error('Supabase RLS ne delete roka: '+e1.message);
+      if(!keepMenu){
+        const {error:e2}=await db.from('pos_records').delete().eq('user_id',user.id).in('kind',['doc','meta']);
+        if(e2)throw new Error('Docs delete ruka: '+e2.message);
+      }else{
+        const {error:e3}=await db.from('pos_records').delete().eq('user_id',user.id).eq('kind','doc').in('id',clearDocs);
+        if(e3)throw new Error('Cloud docs delete ruka: '+e3.message);
+      }
+      const {count,error:ec}=await db.from('pos_records').select('id',{count:'exact',head:true}).eq('user_id',user.id).in('kind',['bill','ledger']);
+      if(ec)cloudMsg='Delete bheja gaya par verify nahi hua: '+ec.message;
+      else if(count>0)cloudMsg='Cloud par abhi '+count+' bill/ledger rows baaki hain (RLS delete allow nahi hai — Supabase SQL Editor se clear karein).';
+      else cloudMsg='Supabase Cloud verified clear (0 bills/ledger)!';
+    }
+    state.bills=[];state.ledger=[];
+    clearDocs.forEach(k=>{if(Array.isArray(state[k]))state[k]=[];else if(k==='stockSnap')state[k]={};});
+    if(Array.isArray(state.tables))state.tables.forEach(t=>{t.items=[];t.status='free';t.kotNo=null;t.billId=null;t.pax=0;t.note='';t.customerName='';t.customerPhone='';});
+    if(!keepMenu){state.inventory=[];}
+    state.nextBillNum=1;state.nextKotNum=1;
+    meta.sent={};keep();
+    saveState();if(typeof renderAll==='function')renderAll();
+    say('Local POS clear ho gaya. '+cloudMsg);
+    if(typeof toast==='function')toast('POS clear ho gaya');
+  }catch(e){
+    say('Cloud delete failed: '+(e.message||'error')+'. Local bills safe hain.');
+  }finally{busy=false;}
+}
+
 const card=document.createElement('div');card.className='card';card.id='cloud-card';
 function paint(){
   const typed=card.querySelector('#cl-email');
@@ -8646,10 +8693,12 @@ function paint(){
   card.innerHTML='<h3 class="card-title" style="margin-bottom:12px;">Cloud backup</h3>'+(user
     ?'<div style="font-size:13px;margin-bottom:10px;">'+escapeHtml(user.email)+'</div><div class="btn-grid"><button class="btn" id="cl-now">Backup now</button><button class="btn" id="cl-out">Logout</button></div>'+(canRestore?'<button class="btn btn-primary btn-block" id="cl-restore">Cloud se data laayein</button>':'')
     :'<div class="field"><label for="cl-email">Email</label><input id="cl-email" class="input" type="email" autocomplete="username"></div><div class="field"><label for="cl-pass">Password</label><input id="cl-pass" class="input" type="password" autocomplete="current-password"></div><div class="btn-grid"><button class="btn btn-primary" id="cl-in">Login</button><button class="btn" id="cl-up">Account banayein</button></div>')
+    +'<button class="btn btn-danger btn-block" id="cl-clear-all" style="margin-top:10px;">Owner: Clear POS + Cloud Data</button>'
     +'<div id="cl-status" role="status" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;"></div>';
   card.querySelector('#cl-status').textContent=status;
   const on=(id,f)=>{const b=card.querySelector('#'+id);if(b)b.onclick=()=>state.role==='Owner'?f():say('Sirf Owner kar sakta hai.')};
   on('cl-in',()=>auth('in'));on('cl-up',()=>auth('up'));on('cl-now',push);on('cl-restore',restore);
+  on('cl-clear-all',clearAllPosAndCloud);
   on('cl-out',async()=>{await db.auth.signOut({scope:'local'});user=null;say('Logout ho gaya')});
 }
 const anchor=document.getElementById('restore-file').closest('.card');
