@@ -3733,20 +3733,54 @@ button:focus-visible{outline:2px solid #16823a;outline-offset:2px}
 
     /* ===== DATA SAFETY ===== */
 window.__cpOwner = !navigator.locks;
+let __cpReleaseLock = null;
+const __cpChan = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('cp-pos-tab-chan') : null;
+if (__cpChan) __cpChan.onmessage = e => {
+  if (e.data === 'takeover' && window.__cpOwner) {
+    window.__cpOwner = false;
+    if (__cpReleaseLock) { __cpReleaseLock(); __cpReleaseLock = null; }
+    cpBlock('POS kisi aur tab mein shift ho gaya hai. Yahan dobara kholne ke liye button dabayein.', [
+      ['Yahīn kholein', () => location.reload()]
+    ]);
+  }
+};
 function cpBlock(msg, extra) {
   const show = () => { if (document.getElementById('cp-block')) return;
     const d = document.createElement('div'); d.id = 'cp-block';
     d.className = 'cp-pop cp-pop-full'; d.style.zIndex = 2147483646;
     const p = document.createElement('p'); p.textContent = msg; d.appendChild(p);
-    [['Reload', () => location.reload()], ...(extra || [])].forEach(([t, f]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = f; d.appendChild(b); });
+    [['Reload', () => location.reload()], ...(extra || [])].forEach(([t, f], idx) => {
+      const b = document.createElement('button');
+      b.className = idx === 0 ? 'btn' : 'btn btn-soft';
+      if (idx > 0) b.style.marginTop = '8px';
+      b.textContent = t; b.onclick = f; d.appendChild(b);
+    });
     document.body.appendChild(d); };
   document.body ? show() : addEventListener('DOMContentLoaded', show);
 }
-if (navigator.locks) navigator.locks.request('cp-pos-tab', { ifAvailable: true }, lock => {
-  if (!lock) return cpBlock('POS dusre tab mein khula hai. Use band karke Reload dabayein.');
-  window.__cpOwner = true; setTimeout(() => saveState(), 0); return new Promise(() => {});
+if (navigator.locks) {
+  navigator.locks.request('cp-pos-tab', { ifAvailable: true }, lock => {
+    if (!lock) {
+      return cpBlock('POS dusre tab mein khula hai. Purana tab band karke Reload dabayein, ya yahīn kholein.', [
+        ['Yahīn kholein', () => {
+          try { if (__cpChan) __cpChan.postMessage('takeover'); } catch (e) {}
+          const el = document.getElementById('cp-block'); if (el) el.remove();
+          setTimeout(() => location.reload(), 180);
+        }]
+      ]);
+    }
+    window.__cpOwner = true;
+    setTimeout(() => saveState(), 0);
+    return new Promise(resolve => { __cpReleaseLock = resolve; });
+  });
+  addEventListener('pagehide', () => { if (__cpReleaseLock) { __cpReleaseLock(); __cpReleaseLock = null; } });
+}
+addEventListener('storage', e => {
+  if (e.key === STORAGE_KEY) {
+    window.__cpOwner = false;
+    cpBlock('Data kisi aur tab mein badla hai. Latest data ke liye Reload karein.');
+  }
 });
-addEventListener('storage', e => { if (e.key === STORAGE_KEY) { window.__cpOwner = false; cpBlock('Data kisi aur tab mein badla hai. Reload karein.'); } });
 function cpCorrupt(raw) {
   window.__cpCorrupt = true; let copied = false;
   try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); copied = true; } catch (e) {}
