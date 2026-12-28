@@ -6367,7 +6367,7 @@ let raw = null;
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
               <div>
                 <div style="font-weight:800;font-size:15px;">#${escapeHtml(o.order_number)} · ${escapeHtml(o.order_type)}${o.isDemo ? ' <span style="font-size:10px;color:var(--muted);">(Demo)</span>' : ''}</div>
-                <div style="font-size:11.5px;color:var(--muted);">${mins < 1 ? 'Just now' : mins + ' min ago'} · ${escapeHtml(o.payment_method)}${o.payment_status ? ' (' + escapeHtml(o.payment_status) + ')' : ''}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${mins < 1 ? 'Just now' : mins < 60 ? mins + ' min ago' : mins < 1440 ? Math.floor(mins/60) + ' hr ago' : Math.floor(mins/1440) + 'd ago'} · ${escapeHtml(o.payment_method)}${o.payment_status ? ' (' + escapeHtml(o.payment_status) + ')' : ''}</div>
               </div>
               <span class="badge ${stCls}">${stLbl}</span>
             </div>
@@ -6401,8 +6401,13 @@ let raw = null;
       const o = state.onlineOrders.find(x => x.id === id);
       if (!o || o.status !== 'pending') return;
       const isDel = /deliver/i.test(o.order_type || '');
-      if (!o.items?.length || !o.customer_name || !o.customer_phone || (isDel && !o.delivery_address)) {
-        toast(`Order #${o.order_number}: customer details missing, not accepted`);
+      const missing = [];
+      if (!o.items?.length) missing.push('items');
+      if (!o.customer_name) missing.push('name');
+      if (!o.customer_phone) missing.push('phone');
+      if (isDel && !o.delivery_address) missing.push('delivery address');
+      if (missing.length) {
+        toast(`Order #${o.order_number}: ${missing.join(', ')} missing, not accepted`);
         return;
       }
       o.status = 'accepted';
