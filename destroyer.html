@@ -3649,4 +3649,181 @@ button.round, #v23-theme-btn, .v19-top-r > button + button, button[aria-label*="
 }
 </style>
 
+
+<style id="cp-tap-delete-v26-css">
+.td-card{
+  padding:18px 20px;
+  border-radius:22px;
+  background:var(--card);
+  border:1px solid var(--line);
+  margin:10px 0;
+  cursor:pointer;
+  transition:transform .15s cubic-bezier(.22,1,.36,1),border-color .15s ease;
+  box-shadow:0 4px 18px -12px rgba(0,0,0,.18);
+  user-select:none;
+}
+.td-card:active{transform:scale(.975)}
+[data-t=dark] .td-card{
+  background:linear-gradient(160deg,#161920 0%,#0f1115 100%);
+  border-color:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px -18px rgba(0,0,0,.9);
+}
+.td-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.td-num{font-size:13px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.td-status{font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:rgba(22,163,74,.12);color:#16a34a;border:1px solid rgba(22,163,74,.25)}
+[data-t=dark] .td-status{color:#4ade80;border-color:rgba(74,222,128,.28)}
+.td-amt{font-family:var(--fd);font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.td-meta{font-size:12.5px;color:var(--mut);font-weight:500}
+.td-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.td-sheet{width:100%;max-width:460px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.td-sheet h3{margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.td-sheet .td-sheet-amt{font-family:var(--fd);font-size:38px;font-weight:800;letter-spacing:-.03em;margin:6px 0 10px}
+.td-sheet p{margin:0 0 16px;font-size:13px;color:var(--mut);line-height:1.5}
+.td-sheet .td-del{width:100%;min-height:50px;border-radius:16px;background:#dc2626!important;color:#fff!important;border:0!important;font-size:15px;font-weight:800;margin-bottom:8px;cursor:pointer}
+.td-sheet .td-cancel{width:100%;min-height:46px;border-radius:16px;background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important;font-size:14px;font-weight:700;cursor:pointer}
+</style>
+<script id="cp-tap-delete-v26">
+/* ===== v26: ULTRA-CLEAN TAP-TO-DELETE BIG BILL CARDS ===== */
+(()=>{
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  let searchQ = '', dateF = '';
+
+  async function requireUid(){
+    if (!db) throw new Error('Supabase connected nahi hai.');
+    const { data, error } = await db.auth.getSession();
+    if (error || !data?.session?.user) throw new Error('Pehle More → Connection se Login karein.');
+    return { uid: data.session.user.id, email: data.session.user.email || 'owner' };
+  }
+
+  function confirmDeleteSheet(entry){
+    const b = entry.data;
+    const old = document.getElementById('td-confirm');
+    if (old) old.remove();
+
+    const ov = document.createElement('div');
+    ov.id = 'td-confirm';
+    ov.className = 'td-overlay';
+    const sh = document.createElement('div');
+    sh.className = 'td-sheet';
+    sh.innerHTML = `
+      <h3>Delete Bill #${String(b.number ?? entry.rowId)}?</h3>
+      <div class="td-sheet-amt">${inr(amt(b))}</div>
+      <p>${String(b.customerName || 'Walk-in')} · ${String(b.payMethod || 'Cash')} · ${when(b.date)}<br>Supabase se permanent delete ho jayega.</p>
+    `;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'td-del';
+    delBtn.textContent = 'Delete Bill';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'td-cancel';
+    cancelBtn.textContent = 'Cancel';
+
+    delBtn.onclick = async () => {
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting...';
+      try {
+        const { uid } = await requireUid();
+        const id = entry.rowId;
+        /* 1. Delete linked ledger rows */
+        const ledgerIds = getRaw()
+          .filter(r => r.kind === 'ledger' && r.data && String(r.data.ref) === id)
+          .map(r => String(r.id));
+        if (ledgerIds.length) {
+          await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'ledger').in('id', ledgerIds);
+        }
+        /* 2. Delete bill row */
+        const { error } = await db.from('pos_records').delete().eq('user_id', uid).eq('kind', 'bill').eq('id', id);
+        if (error) throw error;
+
+        /* 3. Verify 0 remain in Supabase */
+        const { data: chk, error: ve } = await db.from('pos_records')
+          .select('id').eq('user_id', uid).eq('kind', 'bill').eq('id', id).maybeSingle();
+        if (ve) throw ve;
+        if (chk) throw new Error('Delete blocked by Supabase RLS');
+
+        ov.remove();
+        await loadAll();
+        say(`Bill #${b.number ?? id} deleted!`);
+        draw();
+      } catch (e) {
+        delBtn.disabled = false;
+        delBtn.textContent = 'Delete Bill';
+        say('Error: ' + (e.message || e));
+      }
+    };
+    cancelBtn.onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+
+    sh.append(delBtn, cancelBtn);
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  function renderCleanBills(v){
+    v.append(head('Bills', 'Tap any bill to delete'));
+    const raw = getRaw();
+    if (!raw.length) {
+      v.append(card(
+        el('small', 'Live bills load karne ke liye Sync karein.'),
+        btn('Sync Live Bills', () => loadAll().then(draw).catch(e => say(e.message)), 'k wide')
+      ));
+      return;
+    }
+
+    const tb = el('div', null, 'v11-toolbar');
+    const qIn = el('input'); qIn.type = 'search'; qIn.placeholder = 'Search bill # or name'; qIn.value = searchQ;
+    const dIn = el('input'); dIn.type = 'date'; dIn.value = dateF;
+    const box = el('div');
+    tb.append(qIn, dIn);
+    v.append(tb, box);
+
+    const all = raw
+      .filter(r => r.kind === 'bill' && r.data && r.data.id != null)
+      .map(r => ({ rowId: String(r.id), data: r.data }))
+      .sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0));
+
+    function paint(){
+      box.innerHTML = '';
+      const q = searchQ.trim().toLowerCase();
+      const list = all.filter(e => {
+        const b = e.data;
+        if (dateF && String(b.date || '').slice(0, 10) !== dateF) return false;
+        if (q) {
+          const hay = `${b.number ?? ''} ${b.id ?? ''} ${b.customerName || ''} ${b.customerPhone || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!list.length) {
+        box.append(none('Koi bill nahi mila.'));
+        return;
+      }
+      list.slice(0, 100).forEach(entry => {
+        const b = entry.data;
+        const c = el('div', null, 'td-card');
+        const st = String(b.status || 'PAID').toUpperCase();
+        c.innerHTML = `
+          <div class="td-top">
+            <span class="td-num">Bill #${String(b.number ?? entry.rowId)}</span>
+            <span class="td-status">${st}</span>
+          </div>
+          <div class="td-amt">${inr(amt(b))}</div>
+          <div class="td-meta">${String(b.customerName || 'Walk-in')} · ${String(b.payMethod || 'Cash')} · ${when(b.date)}</div>
+        `;
+        c.onclick = () => confirmDeleteSheet(entry);
+        box.append(c);
+      });
+    }
+
+    qIn.oninput = () => { searchQ = qIn.value; paint(); };
+    dIn.onchange = () => { dateF = dIn.value; paint(); };
+    paint();
+  }
+
+  PAGES.BillRecords = renderCleanBills;
+  PAGES.Bills = renderCleanBills;
+  PAGES.Deletion = renderCleanBills;
+})();
+</script>
+
 </body></html>
