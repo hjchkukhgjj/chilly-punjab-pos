@@ -2384,20 +2384,9 @@ v.querySelector('.chips').after(add(el('div',null,'chips'),...[[false,'Active'],
       if (st !== 'paid') counts[st]++;
     });
 
-    /* Backup Status & Test Cleanup Bar */
-    const bar = card(
-      el('div', BR.backupDoneAt ? `Backup ready: ${when(BR.backupDoneAt)}` : 'Backup check: Cleanup se pehle backup JSON download karein.', BR.backupDoneAt ? 'brm-ok' : 'brm-warn'),
-      btn('Download Full Backup (JSON)', () => {
-        save('cp-billrec-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(getAllRaw(), null, 2), 'application/json');
-        BR.backupDoneAt = Date.now();
-        say('Backup verified & downloaded!');
-        draw();
-      }, 'wide')
-    );
     if (BR.selected.size > 0) {
-      bar.append(btn(`Permanent Cleanup (${BR.selected.size} selected TEST)`, cleanupSelectedTestBills, 'v11-danger-btn wide'));
+      v.append(card(btn(`Permanent Cleanup (${BR.selected.size} selected TEST)`, cleanupSelectedTestBills, 'v11-danger-btn wide')));
     }
-    v.append(bar);
 
     /* Classification filter chips */
     const chips = el('div', null, 'brm-chips');
@@ -3191,9 +3180,7 @@ nav{grid-template-columns:repeat(4,1fr)!important}
     const qa = el('div', null, 'v19-qa');
     qa.append(
       btn('Manage / Delete Bills', () => go('BillRecords'), 'k'),
-      btn('CP Brain Control', () => go('Brain')),
-      btn('Owner Intel', () => go('OwnerIntel')),
-      btn('Cash Drawer Recon', () => go('CashRecon'))
+      btn('Owner Intel', () => go('OwnerIntel'))
     );
     v.append(qa);
 
@@ -3281,7 +3268,6 @@ nav{grid-template-columns:repeat(4,1fr)!important}
 
     mkGroup('Owner Controls', [
       ['Connection & Login', 'Supabase Owner login & sync', () => go('Connection')],
-      ['Report Center', 'Export CSV & full JSON cloud backup', () => go('Reports')],
       ['2-Way Sync & Delete Test', 'Verify cloud connection & delete', () => go('SyncCheck')],
       ['Monitor & Security', 'Realtime status, row count & audit log', () => go('Monitor')]
     ]);
