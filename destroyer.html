@@ -3135,6 +3135,7 @@ nav{grid-template-columns:repeat(4,1fr)!important}
       try { localStorage.setItem('cp_d_theme4', cur); } catch (e) {}
       draw();
     }, 'v19-icon-btn');
+    thB.id = 'v23-theme-btn';
     tr.append(syncB, thB);
     top.append(tl, tr);
     v.append(top);
@@ -3182,7 +3183,7 @@ nav{grid-template-columns:repeat(4,1fr)!important}
     /* Quick 2x2 Action Strip */
     const qa = el('div', null, 'v19-qa');
     qa.append(
-      btn('Manage / Delete Bills', () => go('BillRecords'), 'k'),
+      btn('Manage Bills', () => go('BillRecords'), 'k'),
       btn('Owner Intel', () => go('OwnerIntel'))
     );
     v.append(qa);
@@ -3444,5 +3445,147 @@ nav button{
 .v19-qa button{min-height:46px!important;font-size:13px!important;border-radius:15px!important}
 .v18-item{min-height:54px!important;padding:13px 16px!important}
 </style>
+
+
+<style id="cp-surgical-v23">
+/* Hide any duplicate theme toggle button outside our top bar */
+.v19-top ~ button.theme, button[aria-label*="theme" i]:not(#v23-theme-btn), button[aria-label*="dark" i]:not(#v23-theme-btn), .top-theme, .hdr > button.icon:not(#v23-theme-btn) {
+  display: none !important;
+}
+/* Also hide if base script appends a second moon button inside .v19-top-r */
+.v19-top-r > button + button + button {
+  display: none !important;
+}
+/* Single-line crisp Chilly Punjab title */
+.v19-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  margin: 4px 0 10px !important;
+}
+.v19-top-l {
+  min-width: 0 !important;
+  flex: 1 !important;
+}
+.v19-top-l h1 {
+  font-size: 24px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  margin: 0 !important;
+}
+.v19-top-l small {
+  font-size: 11.5px !important;
+  margin-top: 2px !important;
+}
+.v19-top-r {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  flex: none !important;
+}
+.v19-icon-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  flex: none !important;
+}
+
+/* Fix stretched full-width "Today" pill -> crisp horizontal scrollable pill strip */
+.v11-chips, .brm-chips {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 2px 0 8px !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  width: 100% !important;
+}
+.v11-chips::-webkit-scrollbar, .brm-chips::-webkit-scrollbar {
+  display: none !important;
+}
+.v11-chips > button.chip, .brm-chips > button.chip {
+  width: auto !important;
+  min-width: max-content !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  border-radius: 999px !important;
+}
+
+/* Crisp uniform 2-col quick action buttons (single-line) */
+.v19-qa {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin: 10px 0 12px !important;
+}
+.v19-qa > button {
+  width: 100% !important;
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 0 12px !important;
+  white-space: nowrap !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+}
+/* Tighter, cleaner KPI grid */
+.v19-kpi-grid {
+  gap: 8px !important;
+  margin: 8px 0 14px !important;
+}
+.v19-kpi {
+  padding: 12px 14px !important;
+  border-radius: 18px !important;
+}
+.v19-kpi b {
+  font-size: 19px !important;
+  font-weight: 700 !important;
+}
+/* Remove any extra top-level base theme button sitting in main */
+main > button#theme, main > .theme-btn, body > .theme-btn {
+  display: none !important;
+}
+</style>
+<script id="cp-dedupe-theme-v23">
+(()=>{
+  function dedupeMoons(){
+    document.querySelectorAll('button').forEach(b => {
+      if (b.id === 'v23-theme-btn') return;
+      const t = (b.textContent || '').trim();
+      const aria = (b.getAttribute('aria-label') || '').toLowerCase();
+      if (t === '☾' || t === '☽' || t === '☀' || aria.includes('theme') || aria.includes('dark mode')) {
+        if (!b.closest('.v18-group')) {
+          b.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+  const mo = new MutationObserver(dedupeMoons);
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(dedupeMoons, 50);
+  setTimeout(dedupeMoons, 400);
+})();
+</script>
 
 </body></html>
