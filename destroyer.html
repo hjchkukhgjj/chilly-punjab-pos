@@ -5749,4 +5749,193 @@ nav button:active{transform:scale(.92)!important}
 })();
 </script>
 
+<style id="cp-v40-owner-css">
+/* ===== v40: OWNER INSIGHTS + PAY FILTER + BULK CSV ===== */
+.v40-stat-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:10px 0 6px;
+  animation:cpRise .36s cubic-bezier(.22,1,.36,1) .04s both;
+}
+.v40-stat{
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.075);
+  border-radius:20px;
+  padding:13px 15px;
+  box-shadow:0 2px 10px rgba(16,18,16,.03);
+}
+.v40-stat-l{
+  font-size:11.5px;
+  font-weight:700;
+  color:#686d69;
+  margin-bottom:3px;
+}
+.v40-stat-v{
+  font-size:16px;
+  font-weight:800;
+  color:#101210;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+.v40-pay-chip{
+  padding:7px 13px;
+  border-radius:999px;
+  background:#ffffff;
+  border:1px solid rgba(16,18,16,.10);
+  color:#4b5563;
+  font-size:12.5px;
+  font-weight:700;
+  cursor:pointer;
+  transition:transform .12s ease,background .15s ease,color .15s ease;
+}
+.v40-pay-chip.on{
+  background:rgba(22,163,74,.12);
+  color:#15803d;
+  border-color:rgba(22,163,74,.28);
+}
+.v40-csv-btn{
+  background:rgba(255,255,255,.16);
+  color:#ffffff;
+  border:0;
+  border-radius:999px;
+  padding:9px 13px;
+  font-size:12.5px;
+  font-weight:800;
+  cursor:pointer;
+}
+.v40-csv-btn:active{transform:scale(.95)}
+</style>
+<script id="cp-v40-owner">
+/* ===== v40: HOME TOP BILL + AVG ITEMS/BILL | BILLS CASH/UPI FILTER | BULK CSV ===== */
+(()=>{
+  const getRaw = () => (cloud && cloud.all && Array.isArray(cloud.all.data)) ? cloud.all.data : [];
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => {
+    const s = String(b?.status || '').toLowerCase();
+    return Boolean(b?.cancelled || s === 'cancelled' || s === 'voided' || s === 'refunded');
+  };
+  const sameDay = dStr => {
+    if (!dStr) return false;
+    const d = new Date(dStr);
+    if (isNaN(d)) return false;
+    const ref = new Date();
+    return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+  const payBucket = b => {
+    const m = String(b?.payMethod || b?.paymentMethod || b?.pay || '').toLowerCase();
+    if (m.includes('upi') || m.includes('gpay') || m.includes('phonepe') || m.includes('paytm') || m.includes('qr')) return 'upi';
+    return 'cash';
+  };
+
+  /* 1. HOME: Top Bill Today + Avg Items/Bill */
+  const prevOv40 = PAGES.Overview;
+  PAGES.Overview = v => {
+    prevOv40(v);
+    const hero = v.querySelector('.v19-hero');
+    if (!hero) return;
+    const live = getRaw().filter(r => r.kind === 'bill' && r.data && !isCanc(r.data)).map(r => r.data);
+    const today = live.filter(b => sameDay(b.date));
+    const pool = today.length ? today : live;
+    if (!pool.length) return;
+
+    const top = pool.reduce((best, b) => amt(b) > amt(best) ? b : best, pool[0]);
+    const totalItems = pool.reduce((s, b) => {
+      const its = b.items || b.cart || [];
+      return s + (Array.isArray(its) ? its.reduce((q, it) => q + (Number(it.qty ?? it.quantity ?? 1) || 1), 0) : 0);
+    }, 0);
+    const avgItems = (totalItems / pool.length).toFixed(1);
+
+    const row = document.createElement('div');
+    row.className = 'v40-stat-row';
+    row.innerHTML = `
+      <div class="v40-stat">
+        <div class="v40-stat-l">${today.length ? 'Top Bill Today' : 'Highest Bill'}</div>
+        <div class="v40-stat-v">#${String(top.number ?? top.id ?? '—')} · ${inr(amt(top))}</div>
+      </div>
+      <div class="v40-stat">
+        <div class="v40-stat-l">Avg Items / Bill</div>
+        <div class="v40-stat-v">${avgItems} items</div>
+      </div>
+    `;
+    hero.parentNode.insertBefore(row, hero.nextSibling);
+  };
+
+  /* 2. BILLS: Quick Cash / UPI filter pills */
+  let payFilter = '';
+  function applyPayFilter(v){
+    const grid = v.querySelector('.wb-grid');
+    if (!grid) return;
+    const raw = getRaw().filter(r => r.kind === 'bill' && r.data);
+    const allowed = new Set(
+      raw.filter(r => !payFilter || payBucket(r.data) === payFilter)
+         .map(r => `Bill #${String(r.data.number ?? r.id)}`)
+    );
+    grid.querySelectorAll('.wb-box').forEach(box => {
+      const lbl = box.querySelector('.wb-num')?.textContent?.trim() || '';
+      box.style.display = allowed.has(lbl) ? '' : 'none';
+    });
+  }
+
+  const prevBills40 = PAGES.BillRecords;
+  PAGES.BillRecords = v => {
+    prevBills40(v);
+    const chips = v.querySelector('.v33-chips');
+    if (!chips) return;
+    ['cash', 'upi'].forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v40-pay-chip' + (payFilter === k ? ' on' : '');
+      b.textContent = k === 'cash' ? 'Cash' : 'UPI';
+      b.onclick = () => {
+        payFilter = payFilter === k ? '' : k;
+        chips.querySelectorAll('.v40-pay-chip').forEach(x => x.classList.toggle('on', x.textContent.toLowerCase() === payFilter));
+        applyPayFilter(v);
+      };
+      const fresh = chips.querySelector('.v38-fresh');
+      if (fresh) chips.insertBefore(b, fresh);
+      else chips.append(b);
+    });
+    if (payFilter) applyPayFilter(v);
+  };
+  PAGES.Bills = PAGES.BillRecords;
+  PAGES.Deletion = PAGES.BillRecords;
+
+  /* 3. Multi-Select Bulk Bar: add CSV export button */
+  const bulkObs = new MutationObserver(() => {
+    const bar = document.getElementById('v33-bulk-bar');
+    if (!bar || bar.querySelector('.v40-csv-btn')) return;
+    const delBtn = bar.querySelector('.v33-bulk-btn');
+    const csvB = document.createElement('button');
+    csvB.type = 'button';
+    csvB.className = 'v40-csv-btn';
+    csvB.textContent = 'CSV';
+    csvB.onclick = () => {
+      const pickedNums = new Set(
+        [...document.querySelectorAll('.wb-box.v33-picked .wb-num')].map(el => el.textContent.trim())
+      );
+      const rows = getRaw().filter(r => r.kind === 'bill' && r.data && pickedNums.has(`Bill #${String(r.data.number ?? r.id)}`));
+      if (!rows.length) return say('No bills selected');
+      const esc = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+      const out = [['BillNo', 'Date', 'Customer', 'PayMethod', 'Total'].join(',')];
+      rows.forEach(r => {
+        const b = r.data;
+        out.push([esc(b.number ?? r.id), esc(b.date || ''), esc(b.customerName || 'Walk-in'), esc(b.payMethod || 'Cash'), esc(amt(b))].join(','));
+      });
+      const blob = new Blob([out.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cp-selected-bills-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      say(`Exported ${rows.length} selected bills`);
+    };
+    if (delBtn) bar.insertBefore(csvB, delBtn);
+    else bar.append(csvB);
+  });
+  if (document.body) bulkObs.observe(document.body, { childList: true });
+  else document.addEventListener('DOMContentLoaded', () => bulkObs.observe(document.body, { childList: true }));
+})();
+</script>
+
 </body></html>

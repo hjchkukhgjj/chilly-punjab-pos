@@ -10322,5 +10322,208 @@ go();
 })();
 </script>
 
+<style id="cp-pos-v25-css">
+/* ===== v25: COUNTER PRO HELPERS (EXACT POS THEME) ===== */
+#cp-pos-offline-pill{
+  position:fixed;
+  top:-48px;left:50%;
+  transform:translateX(-50%);
+  z-index:9990;
+  background:#101210;
+  color:#ffffff;
+  font-size:12px;
+  font-weight:700;
+  padding:7px 14px;
+  border-radius:999px;
+  box-shadow:0 8px 22px rgba(0,0,0,.22);
+  transition:top .22s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;
+  white-space:nowrap;
+}
+#cp-pos-offline-pill.show{top:12px}
+.v25-ov{
+  position:fixed;inset:0;z-index:9980;
+  background:rgba(16,18,16,.45);
+  backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:12px;
+}
+.v25-sh{
+  width:100%;max-width:420px;
+  background:#ffffff;
+  color:#101210;
+  border-radius:26px;
+  padding:20px 18px 18px;
+  box-shadow:0 24px 50px -20px rgba(0,0,0,.35);
+}
+[data-theme=dark] .v25-sh{background:#12151a;color:#f3f4f6;border:1px solid rgba(255,255,255,.09)}
+.v25-sh h3{margin:0 0 12px;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.v25-in{
+  width:100%;box-sizing:border-box;
+  height:46px;border-radius:14px;
+  border:1.5px solid rgba(16,18,16,.12);
+  background:#f7f6f2;color:#101210;
+  font-size:16px;font-weight:800;
+  padding:0 14px;margin-bottom:10px;
+}
+[data-theme=dark] .v25-in{background:#1b1f27;color:#f3f4f6;border-color:rgba(255,255,255,.12)}
+.v25-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.v25-chip{
+  padding:8px 13px;border-radius:999px;
+  background:#f7f6f2;color:#101210;
+  border:1px solid rgba(16,18,16,.08);
+  font-size:13px;font-weight:700;cursor:pointer;
+}
+.v25-chip:active{transform:scale(.95)}
+.v25-chip.k{background:#101210;color:#fff;border-color:#101210}
+[data-theme=dark] .v25-chip{background:#1b1f27;color:#f3f4f6;border-color:rgba(255,255,255,.10)}
+[data-theme=dark] .v25-chip.k{background:#f3f4f6;color:#101210}
+.v25-res{
+  background:rgba(22,163,74,.10);
+  color:#15803d;
+  border-radius:16px;
+  padding:12px 14px;
+  font-size:15px;font-weight:800;
+  text-align:center;
+  margin-bottom:12px;
+}
+.v25-close{
+  width:100%;height:46px;border-radius:999px;
+  background:#f3f4f6;color:#101210;border:0;
+  font-size:14px;font-weight:800;cursor:pointer;
+}
+[data-theme=dark] .v25-close{background:#232833;color:#f3f4f6}
+</style>
+<script id="cp-pos-v25-helpers">
+/* ===== v25: CASH CHANGE CALC + QUICK DISCOUNT + KITCHEN NOTES + OFFLINE PILL ===== */
+(()=>{
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+
+  /* Offline pill */
+  const off = document.createElement('div');
+  off.id = 'cp-pos-offline-pill';
+  off.textContent = 'Offline mode — bills saved locally';
+  const syncOff = () => off.classList.toggle('show', !navigator.onLine);
+  if (document.body) { document.body.append(off); syncOff(); }
+  else document.addEventListener('DOMContentLoaded', () => { document.body.append(off); syncOff(); });
+  window.addEventListener('offline', syncOff);
+  window.addEventListener('online', () => { syncOff(); if (typeof soon === 'function') soon(); });
+
+  function sheet(title, bodyBuilder){
+    const old = document.getElementById('cp-v25-ov');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'cp-v25-ov';
+    ov.className = 'v25-ov';
+    const sh = document.createElement('div');
+    sh.className = 'v25-sh';
+    sh.innerHTML = `<h3>${title}</h3>`;
+    bodyBuilder(sh, () => ov.remove());
+    const closeB = document.createElement('button');
+    closeB.type = 'button';
+    closeB.className = 'v25-close';
+    closeB.textContent = 'Close';
+    closeB.onclick = () => ov.remove();
+    sh.append(closeB);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    ov.append(sh);
+    document.body.append(ov);
+  }
+
+  /* 1. Smart Cash Change Calculator */
+  function openChangeCalc(){
+    sheet('Cash Change Calculator', sh => {
+      const billIn = document.createElement('input');
+      billIn.type = 'number'; billIn.className = 'v25-in'; billIn.placeholder = 'Bill Amount (₹)';
+      const paidIn = document.createElement('input');
+      paidIn.type = 'number'; paidIn.className = 'v25-in'; paidIn.placeholder = 'Cash Received (₹)';
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Return: ₹0';
+
+      const calc = () => {
+        const b = Number(billIn.value) || 0;
+        const p = Number(paidIn.value) || 0;
+        const diff = p - b;
+        if (!b) res.textContent = 'Enter bill amount';
+        else if (diff >= 0) res.textContent = `Return to Customer: ${fmt(diff)}`;
+        else res.textContent = `Short by: ${fmt(Math.abs(diff))}`;
+      };
+      [100, 200, 500, 1000, 2000].forEach(v => {
+        const c = document.createElement('button');
+        c.type = 'button'; c.className = 'v25-chip'; c.textContent = `₹${v}`;
+        c.onclick = () => { paidIn.value = v; calc(); };
+        chips.append(c);
+      });
+      const ex = document.createElement('button');
+      ex.type = 'button'; ex.className = 'v25-chip k'; ex.textContent = 'Exact';
+      ex.onclick = () => { paidIn.value = billIn.value || 0; calc(); };
+      chips.append(ex);
+
+      billIn.oninput = calc; paidIn.oninput = calc;
+      sh.append(billIn, paidIn, chips, res);
+    });
+  }
+
+  /* 2. Quick Discount Calculator */
+  function openDiscountCalc(){
+    sheet('Quick Discount', sh => {
+      const amtIn = document.createElement('input');
+      amtIn.type = 'number'; amtIn.className = 'v25-in'; amtIn.placeholder = 'Bill Total (₹)';
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Tap a discount';
+      const apply = (lbl, fn) => {
+        const b = Number(amtIn.value) || 0;
+        if (!b) { res.textContent = 'Enter bill total first'; return; }
+        const final = Math.max(0, fn(b));
+        res.textContent = `${lbl}: Final ${fmt(final)} (Saved ${fmt(b - final)})`;
+      };
+      [['5%', b => b * 0.95], ['10%', b => b * 0.90], ['15%', b => b * 0.85], ['20%', b => b * 0.80], ['₹50 Off', b => b - 50], ['₹100 Off', b => b - 100]].forEach(([lbl, fn]) => {
+        const c = document.createElement('button');
+        c.type = 'button'; c.className = 'v25-chip'; c.textContent = lbl;
+        c.onclick = () => apply(lbl, fn);
+        chips.append(c);
+      });
+      sh.append(amtIn, chips, res);
+    });
+  }
+
+  /* 3. Quick Kitchen Notes (1-tap copy) */
+  function openKitchenNotes(){
+    sheet('Quick Kitchen Notes', sh => {
+      const chips = document.createElement('div'); chips.className = 'v25-chips';
+      const res = document.createElement('div'); res.className = 'v25-res'; res.textContent = 'Tap any note to copy';
+      ['Less Spicy', 'No Onion', 'No Garlic', 'Jain', 'Extra Butter', 'Extra Crispy', 'Pack Separate', 'Less Salt'].forEach(note => {
+        const c = document.createElement('button');
+        c.type = 'button'; c.className = 'v25-chip'; c.textContent = note;
+        c.onclick = async () => {
+          try { await navigator.clipboard.writeText(note); res.textContent = `Copied: "${note}"`; }
+          catch (e) { res.textContent = `Note: "${note}"`; }
+        };
+        chips.append(c);
+      });
+      sh.append(chips, res);
+    });
+  }
+
+  /* Inject 3 clean buttons into existing Counter Pro Tools card */
+  function mountHelpers(){
+    const card = document.getElementById('cp-v22-pro-card');
+    if (!card || document.getElementById('v25-change')) return;
+    const grid = card.querySelector('.btn-grid');
+    if (!grid) return;
+    [['v25-change', 'Change Calc', openChangeCalc],
+     ['v25-disc', 'Quick Discount', openDiscountCalc],
+     ['v25-notes', 'Kitchen Notes', openKitchenNotes]].forEach(([id, lbl, fn]) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.id = id; b.textContent = lbl; b.onclick = fn;
+      grid.append(b);
+    });
+  }
+  const obs = new MutationObserver(() => mountHelpers());
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); mountHelpers(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); mountHelpers(); });
+})();
+</script>
+
 </body>
 </html>
