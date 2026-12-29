@@ -8591,11 +8591,11 @@ async function cloudMeta(){
   if(error)throw error;return data&&data.data;
 }
 function localRows(){
-  const rows=[];
-  (state.bills||[]).forEach(b=>rows.push({kind:'bill',id:String(b.id),data:b}));
-  (state.ledger||[]).forEach(e=>rows.push({kind:'ledger',id:String(e.n),data:e}));
-  DOCS.forEach(k=>{if(state[k]!==undefined)rows.push({kind:'doc',id:k,data:{v:state[k]}})});
-  return rows;
+  const map=new Map();
+  (state.bills||[]).forEach(b=>{const id=String(b.id??b.number??'');if(id)map.set('bill/'+id,{kind:'bill',id,data:b})});
+  (state.ledger||[]).forEach(e=>{const id=String(e.n??'');if(id)map.set('ledger/'+id,{kind:'ledger',id,data:e})});
+  DOCS.forEach(k=>{if(state[k]!==undefined)map.set('doc/'+k,{kind:'doc',id:k,data:{v:state[k]}})});
+  return [...map.values()];
 }
 async function push(){
   if(window.__cpCorrupt||!window.__cpOwner||window.CPStore.pending())return;
@@ -8611,7 +8611,12 @@ async function push(){
       return;
     }
     const todo=localRows().map(r=>({r,h:fp(r.data)})).filter(x=>meta.sent[x.r.kind+'/'+x.r.id]!==x.h);
-    const send=async rows=>{const {error}=await db.from('pos_records').upsert(rows.map(r=>({user_id:user.id,...r,updated_at:new Date().toISOString()})),{onConflict:'user_id,kind,id'});if(error)throw error};
+    const send=async rows=>{
+      const uniq=[...new Map(rows.map(r=>[r.kind+'/'+r.id,r])).values()];
+      if(!uniq.length)return;
+      const {error}=await db.from('pos_records').upsert(uniq.map(r=>({user_id:user.id,...r,updated_at:new Date().toISOString()})),{onConflict:'user_id,kind,id'});
+      if(error)throw error;
+    };
     if(!owner)await send([{kind:'meta',id:'owner',data:{device:meta.device}}]);
     if(todo.length)say('Upload ho raha hai…');
     for(let i=0;i<todo.length;i+=100){
