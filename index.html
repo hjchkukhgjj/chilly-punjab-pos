@@ -8622,7 +8622,7 @@ async function push(){
   }catch(e){say('Backup baaki hai: '+(e.message||'network error')+'. Billing chalti rahegi.')}
   finally{busy=false;if(again){again=false;soon()}}
 }
-const soon=()=>{clearTimeout(timer);timer=setTimeout(push,3000)};
+const soon=()=>{clearTimeout(timer);timer=setTimeout(push,800)};
 
 async function restore(){
   if(busy)return;
@@ -12297,6 +12297,13 @@ html[data-theme="dark"] .v46-gico{
   }
   if (document.body) apply();
   else document.addEventListener('DOMContentLoaded', apply);
+  setTimeout(apply, 300);
+})();
+</script>
+
+</body>
+</html>
+addEventListener('DOMContentLoaded', apply);
   setTimeout(apply, 300);
 })();
 </script>
