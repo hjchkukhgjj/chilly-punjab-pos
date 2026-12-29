@@ -8578,7 +8578,7 @@ function connect(){
     if(window.supabase)return ok();
     const s=document.createElement('script');s.src=LIB;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('Internet nahi hai'))};document.head.appendChild(s);
   }).then(async()=>{
-    db=window.supabase.createClient(URL_,KEY);
+    db=window.supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     const {data}=await db.auth.getSession();user=data.session?data.session.user:null;
     db.auth.onAuthStateChange((_e,s)=>{user=s?s.user:null;paint()});
     return db;
