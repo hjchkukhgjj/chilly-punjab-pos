@@ -1605,7 +1605,7 @@
     }
     @media print {
       body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-      .app-shell, .bottom-nav-wrap, .orb-layer, .sheet-head, .sheet-grab, .no-print, .online-alert-banner, .splash-screen, .cp-ai-fab { display: none !important; }
+      .app-shell, .bottom-nav-wrap, .orb-layer, .sheet-head, .sheet-grab, .no-print, .online-alert-banner, .splash-screen, .cp-ai-fab, .sheet-overlay:not(.open), .toast, #toast, .toast-wrap, #cp-exit { display: none !important; }
       .sheet-overlay.open { position: static; background: #fff; display: block; backdrop-filter: none; padding: 0 !important; }
       .sheet { max-width: 100%; border: none; max-height: none; padding: 0 !important; background: #fff; box-shadow: none; margin: 0 auto !important; }
       .receipt-paper, .menu-qr-card { background: #fff !important; background-image: none !important; box-shadow: none; border: none; margin: 0 auto !important; color: #000 !important; }
@@ -8170,9 +8170,9 @@ const bindAdd=k=>$('n-a').onclick=()=>{const name=$('n-n').value.trim();if(!name
 let ch=null;
 function billText(bill){
 const line='-'.repeat(32),row=(a,b)=>a.slice(0,31-b.length).padEnd(32-b.length)+b;
-const text=['\x1b@CHILLY PUNJAB','Bill #'+bill.number+'  '+bill.tableName,new Date(bill.date).toLocaleString('en-IN'),line,
-...bill.items.map(i=>row(i.qty+' x '+i.name,String(i.price*i.qty))),line,
-row('Subtotal',String(bill.subtotal)),row('Discount',String(bill.discount||0)),row('Packing',String(bill.packing||0)),row('CGST + SGST',(Number(bill.cgst)+Number(bill.sgst)).toFixed(2)),row('TOTAL Rs',String(bill.total)),'Paid: '+bill.payMethod,'Thank you!','\n\n\n'].join('\n').replace(/[^\x00-\x7f]/g,'');
+const text=['\x1b@CHILLY PUNJAB','Bill #'+bill.number+'  '+(bill.tableName||''),new Date(bill.date||Date.now()).toLocaleString('en-IN'),line,
+...(bill.items||[]).map(i=>row((i.qty||1)+' x '+(i.name||'Item'),String((i.price||0)*(i.qty||1)))),line,
+row('Subtotal',String(bill.subtotal||0)),row('Discount',String(bill.discount||0)),row('Packing',String(bill.packing||0)),row('CGST + SGST',(Number(bill.cgst||0)+Number(bill.sgst||0)).toFixed(2)),row('TOTAL Rs',String(bill.total||0)),'Paid: '+(bill.payMethod||'Cash'),'Thank you!','\n\n\n'].join('\n').replace(/₹/g,'Rs ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/·/g,'|').replace(/[^\x00-\x7f]/g,'');
 return text}
 async function btPrint(){
 const bill=state.bills[0];if(!bill)return toast('Pehle ek bill banao');
@@ -8186,7 +8186,8 @@ for(const sv of await srv.getPrimaryServices()){ch=(await sv.getCharacteristics(
 if(!ch)return toast('Ye printer support nahi hua')}
 const text=billText(bill);
 const data=new TextEncoder().encode(text);
-for(let i=0;i<data.length;i+=100){const c=data.slice(i,i+100);if(ch.properties.writeWithoutResponse){await ch.writeValueWithoutResponse(c);await new Promise(r=>setTimeout(r,30))}else await ch.writeValue(c)}
+for(let i=0;i<data.length;i+=20){const c=data.slice(i,i+20);if(ch.properties.writeWithoutResponse){await ch.writeValueWithoutResponse(c);await new Promise(r=>setTimeout(r,18))}else await ch.writeValue(c)}
+await new Promise(r=>setTimeout(r,150));
 toast('Printer ko bhej diya')
 }catch(e){ch=null;toast('Print nahi hua: '+e.message)}}
 const V={
@@ -9068,18 +9069,18 @@ await new Promise(r=>setTimeout(r,800*(n+1)))}}})();
 <script type="text/cp-app" id="printer-pro">
 (()=>{
 const $=i=>document.getElementById(i),cols=()=>state.printWidth==='80mm'?48:32;
-const clean=s=>String(s??'').replace(/₹/g,'Rs ');
+const clean=s=>String(s??'').replace(/₹/g,'Rs ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/·/g,'|').replace(/…/g,'...');
 const pick=()=>state.bills.find(b=>b.id===currentReceiptBillId)||state.bills.find(b=>!b.isRefund);
 function lines(b){const W=cols(),S=state.settings||{},out=[],raw=[];out.raw=raw;
- const add=(t,c,bold)=>{t=clean(t);raw.push({l:t,c,bold});do{let k=t.length>W?t.lastIndexOf(' ',W):-1;if(k<1)k=W;const p=t.slice(0,k);t=t.slice(k).trimStart();out.push({t:c?' '.repeat((W-p.length)>>1)+p:p,bold})}while(t)};
+ const add=(t,c,bold)=>{t=clean(t);raw.push({l:t,c,bold});do{let k=t.length>W?t.lastIndexOf(' ',W):-1;if(k<1)k=W;const p=t.slice(0,k);t=t.slice(k).trimStart();out.push({t:c?' '.repeat(Math.max(0,(W-p.length)>>1))+p:p,bold})}while(t)};
  const pair=(l,r,bold)=>{l=clean(l);r=clean(r);raw.push({l,r,bold});const keep=raw.length;if(l.length+r.length+1>W){add(l,0,bold);l=''}add(l+' '.repeat(Math.max(1,W-l.length-r.length))+r,0,bold);raw.length=keep};
  const hr=()=>add('-'.repeat(W)),n=v=>Number(v||0).toFixed(2);
  add(S.name||'Chilly Punjab',1,1);if(S.address)add(S.address,1);if(S.phone)add(S.phone,1);if(S.gstin)add('GSTIN: '+S.gstin,1);hr();
  if(b.status==='cancelled')add('*** CANCELLED ***',1,1);
- pair('Bill #'+b.number,new Date(b.date).toLocaleString('en-IN'));add(b.tableName||'');hr();
- b.items.forEach(i=>pair(i.qty+' x '+i.name,n(i.qty*i.price)));hr();
+ pair('Bill #'+(b.number??''),new Date(b.date||Date.now()).toLocaleString('en-IN'));if(b.tableName)add(b.tableName);hr();
+ (b.items||[]).forEach(i=>pair((i.qty||1)+' x '+(i.name||'Item'),n((i.qty||1)*(i.price||0))));hr();
  pair('Subtotal',n(b.subtotal));if(b.discount)pair('Discount','-'+n(b.discount));if(b.packing)pair('Packing',n(b.packing));
- pair('Taxable',n(b.taxable));pair('CGST',n(b.cgst));pair('SGST',n(b.sgst));pair('TOTAL Rs',n(b.total),1);add('Paid by: '+b.payMethod);
+ pair('Taxable',n(b.taxable));pair('CGST',n(b.cgst));pair('SGST',n(b.sgst));pair('TOTAL Rs',n(b.total),1);add('Paid by: '+(b.payMethod||'Cash'));
  (b.refunds||[]).forEach(f=>pair('Refund '+f.mode,'-'+n(f.amt),1));hr();add('Thank you!',1);return out}
 const uni=L=>L.raw.some(x=>/[^\x20-\x7e]/.test(x.l+(x.r||'')));
 // Hindi: phone ke font se receipt ko tasveer banate hain
@@ -9103,28 +9104,31 @@ function pdf(b){const L=lines(b),cv=uni(L)?draw(b):null,w=state.printWidth==='80
  const obj=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</Font<</F1 4 0 R/F2 5 0 R>>${cv?'/XObject<</Im 7 0 R>>':''}>>/Contents 6 0 R>>`,font('Courier'),font('Courier-Bold'),`<</Length ${body.length}>>\nstream\n${body}\nendstream`];if(cv)obj.push(`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n${img}\nendstream`);
  let s='%PDF-1.4\n';const at=obj.map((o,i)=>{const p=s.length;s+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
  const x=s.length;s+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;return s}
-async function bt(data){if(!navigator.bluetooth)throw new Error('Is browser mein Bluetooth nahi hai');
+async function bt(data){if(!navigator.bluetooth)throw new Error('Is browser mein Bluetooth nahi hai. Android Chrome use karo');
  const ids=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',0xff00];
  const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:ids}),srv=await d.gatt.connect();
  try{for(const sv of await srv.getPrimaryServices()){const c=(await sv.getCharacteristics()).find(c=>c.properties.write||c.properties.writeWithoutResponse);if(!c)continue;
-  for(let i=0;i<data.length;i+=100){const p=data.slice(i,i+100);if(c.properties.writeWithoutResponse){await c.writeValueWithoutResponse(p);await new Promise(r=>setTimeout(r,30))}else await c.writeValue(p)}return}
-  throw new Error('Ye printer support nahi hua')}finally{d.gatt.disconnect()}}
+  for(let i=0;i<data.length;i+=20){const p=data.slice(i,i+20);if(c.properties.writeWithoutResponse){await c.writeValueWithoutResponse(p);await new Promise(r=>setTimeout(r,18))}else await c.writeValue(p)}
+  await new Promise(r=>setTimeout(r,180));toast('Printer ko bhej diya!');return}
+  throw new Error('Ye printer support nahi hua')}finally{try{d.gatt.disconnect()}catch(_){}}}
 async function usb(data){if(!navigator.usb)throw new Error('Is browser mein USB printing nahi hai');
  const d=await navigator.usb.requestDevice({filters:[]});await d.open();
  try{if(!d.configuration)await d.selectConfiguration(1);
   for(const f of d.configuration.interfaces){const alt=f.alternates[0],ep=alt.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');if(!ep||alt.interfaceClass!==7&&alt.interfaceClass!==255)continue;
-   await d.claimInterface(f.interfaceNumber);const r=await d.transferOut(ep.endpointNumber,data);if(r.status!=='ok')throw new Error('USB transfer fail');return}
-  throw new Error('USB printer interface nahi mila')}finally{await d.close()}}
+   await d.claimInterface(f.interfaceNumber);const r=await d.transferOut(ep.endpointNumber,data);if(r.status!=='ok')throw new Error('USB transfer fail');toast('USB printer ko bhej diya!');return}
+  throw new Error('USB printer interface nahi mila')}finally{try{await d.close()}catch(_){}}}
+const testBill=()=>({number:'TEST',date:new Date().toISOString(),tableName:'Printer Test',items:[{qty:1,name:'Test Butter Naan',price:50},{qty:1,name:'Test Dal Makhani',price:180}],subtotal:230,discount:0,packing:0,taxable:230,cgst:5.75,sgst:5.75,total:241.5,payMethod:'TEST'});
 const run=async f=>{const b=pick();if(!b)return toast('Pehle ek bill banao');try{await f(b)}catch(e){toast('Print nahi hua: '+e.message)}};
-const save=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf(b),c=>c.charCodeAt(0))],{type:'application/pdf'}));a.download=`bill-${b.number}.pdf`;a.click()};
+const save=b=>{const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf(b),c=>c.charCodeAt(0))],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=`bill-${b.number}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('PDF saved: bill-'+b.number+'.pdf')};
 const preview=b=>{const p=$('pp-view'),L=lines(b);if(uni(L)){const cv=draw(b);cv.style.maxWidth='100%';p.replaceChildren(cv)}else p.textContent=L.map(l=>l.t).join('\n');p.style.display='block'};
-window.cpPrint={lines,escpos,pdf};
+window.cpPrint={lines,escpos,pdf,bt,usb,preview,testBill};
 new MutationObserver(()=>{const old=$('p-bt');if(!old||$('pp-box'))return;
  const box=document.createElement('div');box.id='pp-box';
- box.innerHTML='<div class="btn-grid"><button class="btn" data-w="58mm">58mm</button><button class="btn" data-w="80mm">80mm</button><button class="btn" id="pp-pre">Print Preview</button><button class="btn" id="pp-pdf">Save PDF</button><button class="btn" id="pp-usb">USB print</button></div><pre id="pp-view" style="display:none;background:#fff;color:#000;padding:8px;font:10px monospace;overflow:auto"></pre><p style="font-size:12px">Bluetooth: sirf BLE printer, Android Chrome. USB: Chrome + OTG, printer par depend. Wi-Fi: Phone print (system print service) ya neeche PrintNode.</p>';
+ box.innerHTML='<div class="btn-grid"><button class="btn" data-w="58mm">58mm</button><button class="btn" data-w="80mm">80mm</button><button class="btn" id="pp-pre">Print Preview</button><button class="btn" id="pp-pdf">Save PDF</button><button class="btn" id="pp-usb">USB print</button><button class="btn" id="pp-test">Test Print</button></div><pre id="pp-view" style="display:none;background:#fff;color:#000;padding:8px;font:10px monospace;overflow:auto"></pre><p style="font-size:12px">Bluetooth: sirf BLE printer, Android Chrome (20-byte safe chunk). USB: Chrome + OTG, printer par depend. Wi-Fi: Phone print (system print service) ya neeche PrintNode.</p>';
  old.after(box);old.onclick=()=>run(b=>bt(escpos(b)));
  box.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{setPrintWidth(e.dataset.w);if($('pp-view').style.display==='block')run(preview)});
  $('pp-pre').onclick=()=>run(preview);$('pp-pdf').onclick=()=>run(save);$('pp-usb').onclick=()=>run(b=>usb(escpos(b)));
+ $('pp-test').onclick=async()=>{preview(testBill());try{await bt(escpos(testBill()))}catch(e){toast('Preview ready (BT: '+e.message+')')}};
 }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
@@ -12306,10 +12310,284 @@ html[data-theme="dark"] .v46-gico{
 })();
 </script>
 
-</body>
-</html>
-addEventListener('DOMContentLoaded', apply);
-  setTimeout(apply, 300);
+<style id="cp-ai-v50-css">
+/* ===== v50: AI ASSISTANT ENTERPRISE UPGRADE ===== */
+#sheet-ai .chip-row{
+  scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;
+}
+#sheet-ai .chip[data-v50-chip]{
+  border-color:rgba(22,138,64,.26);
+  background:rgba(22,138,64,.08);
+  color:#15803d;
+  font-weight:700;
+}
+html[data-theme="dark"] #sheet-ai .chip[data-v50-chip]{
+  background:rgba(34,197,94,.14);
+  color:#4ade80;
+  border-color:rgba(34,197,94,.28);
+}
+.ai-v50-kpi{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:8px 0 6px;
+}
+.ai-v50-kpi div{
+  background:rgba(22,138,64,.07);
+  border:1px solid rgba(22,138,64,.16);
+  border-radius:12px;
+  padding:7px 8px;
+  text-align:center;
+}
+.ai-v50-kpi b{
+  display:block;
+  font-size:13.5px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text,#101210);
+}
+.ai-v50-kpi span{
+  font-size:10.5px;
+  color:var(--muted,#6b7280);
+  font-weight:600;
+}
+</style>
+<script id="cp-ai-v50">
+/* ===== v50: ADVANCED OFFLINE RESTAURANT AI BRAIN (30-DAY, PEAK HOURS, GST, SLOW ITEMS, AUDIT, VIP, COMPARE) ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const EXP_KEY = 'cp_v31_expenses';
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const fmt2 = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const loadPos = () => {
+    try { return (typeof state === 'object' && state && Array.isArray(state.bills)) ? state : (JSON.parse(localStorage.getItem(SK)) || {}); }
+    catch (e) { return {}; }
+  };
+  const loadExp = () => { try { return JSON.parse(localStorage.getItem(EXP_KEY)) || []; } catch (e) { return []; } };
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => {
+    const s = String(b?.status || '').toLowerCase();
+    return Boolean(b?.cancelled || s === 'cancelled' || s === 'voided' || s === 'refunded');
+  };
+  const isUpi = b => /upi|gpay|phonepe|paytm|qr/i.test(String(b?.payMethod || b?.paymentMethod || ''));
+  const isCard = b => /card|pos|debit|credit/i.test(String(b?.payMethod || b?.paymentMethod || ''));
+  const sameDay = (ds, ref = new Date()) => {
+    if (!ds) return false;
+    const d = new Date(ds);
+    return !isNaN(d) && d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+  const inDays = (ds, days) => {
+    if (!ds) return false;
+    const t = new Date(ds).getTime();
+    if (isNaN(t)) return false;
+    return t >= (Date.now() - days * 86400000);
+  };
+  const hourLabel = h => {
+    const ap = h >= 12 ? 'PM' : 'AM';
+    const hh = h % 12 || 12;
+    return `${hh}:00 ${ap}`;
+  };
+
+  function v50Answer(q){
+    const s = String(q || '').toLowerCase().trim();
+    const pos = loadPos();
+    const allBills = Array.isArray(pos.bills) ? pos.bills : [];
+    const validBills = allBills.filter(b => !isCanc(b) && !b.isRefund);
+    const bills30 = validBills.filter(b => inDays(b.date, 30));
+    const pool30 = bills30.length ? bills30 : validBills;
+    const menu = Array.isArray(pos.menu) ? pos.menu : [];
+
+    // 1. 30-Day / Monthly Business Report
+    if (/\b(month|monthly|30[\s-]*day|mahine|mahina|30\s*din)\b/.test(s)) {
+      if (!pool30.length) return 'Abhi monthly report ke liye koi bills nahi mile.';
+      const sales = pool30.reduce((a, b) => a + amt(b), 0);
+      const avg = sales / pool30.length;
+      const cgst = pool30.reduce((a, b) => a + (Number(b.cgst) || 0), 0);
+      const sgst = pool30.reduce((a, b) => a + (Number(b.sgst) || 0), 0);
+      const disc = pool30.reduce((a, b) => a + (Number(b.discount) || 0), 0);
+      const cash = pool30.filter(b => !isUpi(b) && !isCard(b)).reduce((a, b) => a + amt(b), 0);
+      const upi = pool30.filter(b => isUpi(b)).reduce((a, b) => a + amt(b), 0);
+      const card = pool30.filter(b => isCard(b)).reduce((a, b) => a + amt(b), 0);
+      const expP = loadExp().filter(x => inDays(x.date, 30)).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      const expC = Array.isArray(pos.expenses) ? pos.expenses.filter(x => inDays(x.date, 30)).reduce((a, x) => a + (Number(x.amount ?? x.amt) || 0), 0) : 0;
+      const exp = expP + expC;
+      const net = sales - exp;
+      const margin = sales > 0 ? Math.round((net / sales) * 100) : 0;
+      const dayMap = new Map();
+      pool30.forEach(b => {
+        const d = new Date(b.date);
+        if (isNaN(d)) return;
+        const k = d.toISOString().slice(0, 10);
+        dayMap.set(k, (dayMap.get(k) || 0) + amt(b));
+      });
+      const days = [...dayMap.entries()].sort((a, b) => b[1] - a[1]);
+      const best = days[0], slow = days[days.length - 1];
+      const canc = allBills.filter(b => isCanc(b) && inDays(b.date, 30)).length;
+      return `📅 *30-Day Monthly Report*\n• Total Revenue: *${fmt(sales)}* (${pool30.length} bills)\n• Avg Bill: ${fmt(avg)} | Active Days: ${days.length}\n• Cash: ${fmt(cash)} | UPI: ${fmt(upi)}${card ? ` | Card: ${fmt(card)}` : ''}\n• GST Collected: ${fmt2(cgst + sgst)}\n• Discounts Given: ${fmt(disc)}\n• Cancelled/Voided: ${canc} bills\n• Expenses (30d): ${fmt(exp)}\n• Net Profit: *${fmt(net)}* (${margin}% margin)${best ? `\n• Best Day: ${best[0]} (${fmt(best[1])})` : ''}${slow && slow !== best ? `\n• Slowest Day: ${slow[0]} (${fmt(slow[1])})` : ''}`;
+    }
+
+    // 2. Peak Hour / Rush Time Analyzer
+    if (/peak|rush|busy|baje|hour|ghanta|kitne baje/.test(s)) {
+      if (!pool30.length) return 'Peak hours nikalne ke liye abhi enough bills nahi hain.';
+      const hrs = Array(24).fill(0), hAmt = Array(24).fill(0);
+      pool30.forEach(b => {
+        const d = new Date(b.date);
+        if (isNaN(d)) return;
+        const h = d.getHours();
+        hrs[h]++; hAmt[h] += amt(b);
+      });
+      const top = hrs.map((cnt, h) => ({ h, cnt, rev: hAmt[h] })).filter(x => x.cnt > 0).sort((a, b) => b.cnt - a.cnt).slice(0, 4);
+      if (!top.length) return 'Bill timestamps valid nahi mile.';
+      return `⏰ *Peak Rush Hours (Last 30 Days)*\n` +
+        top.map((x, i) => `${i + 1}. *${hourLabel(x.h)}–${hourLabel((x.h + 1) % 24)}*: ${x.cnt} bills (${fmt(x.rev)})`).join('\n') +
+        `\n\n💡 *Prep Tip:* Sabse bade rush se 45 min pehle (${hourLabel((top[0].h + 23) % 24)}) kitchen prep & packing boxes ready rakhein!`;
+    }
+
+    // 3. GST & Tax Breakdown
+    if (/\b(gst|tax|cgst|sgst|gstin|b2b|ca return)\b/.test(s)) {
+      const today = validBills.filter(b => sameDay(b.date));
+      const sumGst = arr => arr.reduce((a, b) => ({
+        tx: a.tx + (Number(b.taxable ?? b.subtotal) || 0),
+        c: a.c + (Number(b.cgst) || 0),
+        s: a.s + (Number(b.sgst) || 0),
+        b2b: a.b2b + (b.b2bGstin ? 1 : 0)
+      }), { tx: 0, c: 0, s: 0, b2b: 0 });
+      const t = sumGst(today), m = sumGst(pool30);
+      return `🧾 *GST & Tax Breakdown*\n\n*Today (${today.length} bills):*\n• Taxable: ${fmt2(t.tx)}\n• CGST: ${fmt2(t.c)} | SGST: ${fmt2(t.s)}\n• Total GST: *${fmt2(t.c + t.s)}*\n\n*Last 30 Days (${pool30.length} bills):*\n• Taxable: ${fmt2(m.tx)}\n• CGST: ${fmt2(m.c)} | SGST: ${fmt2(m.s)}\n• Total GST: *${fmt2(m.c + m.s)}*\n• B2B GSTIN Bills: ${m.b2b}`;
+    }
+
+    // 4. Slow-Moving / Dead Menu Items
+    if (/slow|dead|least|kam bik|nahi bik|unpopular/.test(s)) {
+      if (!menu.length) return 'Menu list empty hai.';
+      const counts = new Map();
+      pool30.forEach(b => (b.items || b.cart || []).forEach(it => {
+        const nm = String(it?.name || '').trim().toLowerCase();
+        if (nm) counts.set(nm, (counts.get(nm) || 0) + (Number(it.qty) || 1));
+      }));
+      const slowList = menu.map(m => ({ name: m.name, price: m.price || 0, qty: counts.get(String(m.name || '').toLowerCase()) || 0 }))
+        .sort((a, b) => a.qty - b.qty).slice(0, 8);
+      return `🐢 *Slow-Moving Menu Items (30 Days)*\n` +
+        slowList.map((x, i) => `${i + 1}. ${x.name} (${fmt(x.price)}) — ${x.qty} sold`).join('\n') +
+        `\n\n💡 *Tip:* 0-sold items ko combo mein daalo ya menu clean rakho.`;
+    }
+
+    // 5. Discounts, Voids, Refunds & Cancellation Audit
+    if (/audit|cancel|void|refund|discount|leak|chori|fraud|mismatch/.test(s)) {
+      const canc30 = allBills.filter(b => isCanc(b) && inDays(b.date, 30));
+      const cancAmt = canc30.reduce((a, b) => a + amt(b), 0);
+      const discBills = pool30.filter(b => (Number(b.discount) || 0) > 0);
+      const totalDisc = discBills.reduce((a, b) => a + (Number(b.discount) || 0), 0);
+      const bigDisc = discBills.filter(b => amt(b) > 0 && (Number(b.discount) / (Number(b.subtotal) || amt(b))) >= 0.2);
+      const refunded = pool30.reduce((a, b) => a + (Array.isArray(b.refunds) ? b.refunds.reduce((x, r) => x + (Number(r.amt) || 0), 0) : 0), 0);
+      return `🛡️ *30-Day Audit & Leakage Check*\n• Cancelled/Voided Bills: *${canc30.length}* (${fmt(cancAmt)})\n• Refunds Issued: ${fmt(refunded)}\n• Bills with Discount: ${discBills.length} (Total ${fmt(totalDisc)})\n• High Discounts (≥20%): *${bigDisc.length}* bills${bigDisc.length ? `\n  → Check: ${bigDisc.slice(0, 4).map(b => '#' + (b.number ?? b.id) + ' (' + fmt(b.discount) + ' off)').join(', ')}` : '\n• ✅ Koi unusual high-discount leak nahi mila!'}`;
+    }
+
+    // 6. Order Type / Channel Breakdown (Dine-in vs Takeaway vs Online)
+    if (/dine|takeaway|online|delivery|channel|order\s*type/.test(s)) {
+      const buckets = { 'Dine-in': { c: 0, s: 0 }, 'Takeaway': { c: 0, s: 0 }, 'Online/Delivery': { c: 0, s: 0 } };
+      pool30.forEach(b => {
+        const tn = String(b.orderType || b.tableName || '').toLowerCase();
+        const k = /online|zomato|swiggy|delivery|web/.test(tn) ? 'Online/Delivery' : (/take|parcel|pack/.test(tn) ? 'Takeaway' : 'Dine-in');
+        buckets[k].c++; buckets[k].s += amt(b);
+      });
+      const tot = Object.values(buckets).reduce((a, x) => a + x.s, 0) || 1;
+      return `🍽️ *Order Channel Split (30 Days)*\n` +
+        Object.entries(buckets).map(([k, v]) => `• *${k}*: ${fmt(v.s)} (${v.c} bills · ${Math.round(v.s / tot * 100)}%)`).join('\n');
+    }
+
+    // 7. VIP / Repeat Customers
+    if (/vip|loyal|repeat|best\s*customer|top\s*customer/.test(s)) {
+      const cmap = new Map();
+      pool30.forEach(b => {
+        const nm = String(b.customerName || '').trim();
+        if (!nm || /walk.?in|guest/i.test(nm)) return;
+        const cur = cmap.get(nm) || { c: 0, s: 0 };
+        cur.c++; cur.s += amt(b);
+        cmap.set(nm, cur);
+      });
+      const top = [...cmap.entries()].sort((a, b) => b[1].s - a[1].s).slice(0, 5);
+      if (!top.length) return 'Abhi named repeat customers nahi mile. Billing mein customer naam add karne se VIP list automatic banegi!';
+      return `⭐ *Top VIP Customers (30 Days)*\n` +
+        top.map(([n, v], i) => `${i + 1}. ${n} — *${fmt(v.s)}* (${v.c} visits)`).join('\n');
+    }
+
+    // 8. Compare Today vs Yesterday
+    if (/yesterday|kal\s*se|compare|tulna|vs\s*kal|growth/.test(s)) {
+      const tRef = new Date();
+      const yRef = new Date(); yRef.setDate(yRef.getDate() - 1);
+      const tB = validBills.filter(b => sameDay(b.date, tRef));
+      const yB = validBills.filter(b => sameDay(b.date, yRef));
+      const tS = tB.reduce((a, b) => a + amt(b), 0);
+      const yS = yB.reduce((a, b) => a + amt(b), 0);
+      const diff = tS - yS;
+      const pct = yS > 0 ? Math.round((diff / yS) * 100) : (tS > 0 ? 100 : 0);
+      const arrow = diff >= 0 ? '📈' : '📉';
+      return `${arrow} *Today vs Yesterday*\n• Today: *${fmt(tS)}* (${tB.length} bills)\n• Yesterday: *${fmt(yS)}* (${yB.length} bills)\n• Change: *${diff >= 0 ? '+' : ''}${fmt(diff)}* (${diff >= 0 ? '+' : ''}${pct}%)`;
+    }
+
+    return null;
+  }
+
+  function addV50Chips(){
+    const row = document.querySelector('#sheet-ai .chip-row');
+    if (!row || row.querySelector('[data-v50-chip]')) return;
+    const clearBtn = [...row.querySelectorAll('.chip')].find(b => /clear/i.test(b.textContent));
+    [['30-Day', 'Show 30-day monthly report'],
+     ['Peak Hours', 'Show peak rush hours'],
+     ['GST', 'Show GST tax breakdown'],
+     ['Slow Items', 'Show slow moving menu items'],
+     ['Audit', 'Run 30-day audit and discount check'],
+     ['vs Yesterday', 'Compare today vs yesterday']].forEach(([lbl, prompt]) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.dataset.v50Chip = '1';
+      b.textContent = lbl;
+      b.onclick = () => { if (typeof sendAIPrompt === 'function') sendAIPrompt(prompt); };
+      if (clearBtn) row.insertBefore(b, clearBtn);
+      else row.appendChild(b);
+    });
+  }
+
+  function addV50Cards(){
+    const grid = document.querySelector('#ai-chat-log .ai-v36-welcome');
+    if (!grid || grid.querySelector('[data-v50-card]')) return;
+    [['📅 30-Day Report', 'Full monthly P&L & best day', 'Show 30-day monthly report'],
+     ['⏰ Peak Hours', 'Busiest rush times & prep tip', 'Show peak rush hours'],
+     ['🛡️ Audit Check', 'Voids, refunds & ≥20% discounts', 'Run 30-day audit and discount check'],
+     ['🧾 GST Summary', 'CGST/SGST & B2B bills', 'Show GST tax breakdown']].forEach(([t, sub, pr]) => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'ai-v36-card';
+      c.dataset.v50Card = '1';
+      c.innerHTML = `${t}<small>${sub}</small>`;
+      c.onclick = () => { if (typeof sendAIPrompt === 'function') sendAIPrompt(pr); };
+      grid.append(c);
+    });
+  }
+
+  const wrap = () => {
+    if (typeof window.offlineEnglish === 'function' && !window.offlineEnglish._v50) {
+      const prev = window.offlineEnglish;
+      const wrapped = (text, note) => {
+        const smart = v50Answer(text);
+        if (smart) return { reply: smart, actions: [] };
+        return prev(text, note);
+      };
+      wrapped._v32 = true;
+      wrapped._v36 = true;
+      wrapped._v50 = true;
+      window.offlineEnglish = wrapped;
+    }
+    addV50Chips();
+    addV50Cards();
+  };
+
+  window.cpAIPosV50 = { answer: v50Answer };
+  const t = setInterval(wrap, 400);
+  setTimeout(() => clearInterval(t), 15000);
+  const obs = new MutationObserver(() => { addV50Chips(); addV50Cards(); });
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); wrap(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); wrap(); });
 })();
 </script>
 
