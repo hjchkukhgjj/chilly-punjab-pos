@@ -9074,14 +9074,14 @@ const pick=()=>state.bills.find(b=>b.id===currentReceiptBillId)||state.bills.fin
 function lines(b){const W=cols(),S=state.settings||{},out=[],raw=[];out.raw=raw;
  const add=(t,c,bold)=>{t=clean(t);raw.push({l:t,c,bold});do{let k=t.length>W?t.lastIndexOf(' ',W):-1;if(k<1)k=W;const p=t.slice(0,k);t=t.slice(k).trimStart();out.push({t:c?' '.repeat(Math.max(0,(W-p.length)>>1))+p:p,bold})}while(t)};
  const pair=(l,r,bold)=>{l=clean(l);r=clean(r);raw.push({l,r,bold});const keep=raw.length;if(l.length+r.length+1>W){add(l,0,bold);l=''}add(l+' '.repeat(Math.max(1,W-l.length-r.length))+r,0,bold);raw.length=keep};
- const hr=()=>add('-'.repeat(W)),n=v=>Number(v||0).toFixed(2);
- add(S.name||'Chilly Punjab',1,1);if(S.address)add(S.address,1);if(S.phone)add(S.phone,1);if(S.gstin)add('GSTIN: '+S.gstin,1);hr();
+ const hr=()=>add('-'.repeat(W)),dhr=()=>add('='.repeat(W)),n=v=>Number(v||0).toFixed(2);
+ dhr();add(S.name||'Chilly Punjab',1,1);if(S.address)add(S.address,1);if(S.phone)add(S.phone,1);if(S.gstin)add('GSTIN: '+S.gstin,1);dhr();
  if(b.status==='cancelled')add('*** CANCELLED ***',1,1);
  pair('Bill #'+(b.number??''),new Date(b.date||Date.now()).toLocaleString('en-IN'));if(b.tableName)add(b.tableName);hr();
  (b.items||[]).forEach(i=>pair((i.qty||1)+' x '+(i.name||'Item'),n((i.qty||1)*(i.price||0))));hr();
  pair('Subtotal',n(b.subtotal));if(b.discount)pair('Discount','-'+n(b.discount));if(b.packing)pair('Packing',n(b.packing));
- pair('Taxable',n(b.taxable));pair('CGST',n(b.cgst));pair('SGST',n(b.sgst));pair('TOTAL Rs',n(b.total),1);add('Paid by: '+(b.payMethod||'Cash'));
- (b.refunds||[]).forEach(f=>pair('Refund '+f.mode,'-'+n(f.amt),1));hr();add('Thank you!',1);return out}
+ pair('Taxable',n(b.taxable));pair('CGST',n(b.cgst));pair('SGST',n(b.sgst));dhr();pair('TOTAL Rs',n(b.total),1);dhr();add('Paid by: '+(b.payMethod||'Cash'));
+ (b.refunds||[]).forEach(f=>pair('Refund '+f.mode,'-'+n(f.amt),1));hr();add('Thank you! Visit Again',1);dhr();return out}
 const uni=L=>L.raw.some(x=>/[^\x20-\x7e]/.test(x.l+(x.r||'')));
 // Hindi: phone ke font se receipt ko tasveer banate hain
 function draw(b){const W=state.printWidth==='80mm'?576:384,H=28,ops=[],m=document.createElement('canvas').getContext('2d');let y=4;
@@ -13076,6 +13076,158 @@ html[data-theme="dark"] .v52-form input,html[data-theme="dark"] .v52-form select
   setTimeout(() => clearInterval(t), 12000);
   if (document.body) { injectRow(); hookAi(); }
   else document.addEventListener('DOMContentLoaded', () => { injectRow(); hookAi(); });
+})();
+</script>
+
+<style id="cp-premium-v53-css">
+/* ===== v53: APPLE / STRIPE LUXURY POLISH (ZERO CIRCLE RIPPLE) ===== */
+.v51-card{
+  border-radius:22px!important;
+  padding:16px!important;
+  border:1px solid rgba(16,18,16,.065)!important;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 14px 32px -18px rgba(16,18,16,.14)!important;
+}
+html[data-theme="dark"] .v51-card{
+  border-color:rgba(255,255,255,.085)!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 16px 36px -20px rgba(0,0,0,.55)!important;
+}
+.v51-title{
+  font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif!important;
+  font-size:15px!important;font-weight:800!important;letter-spacing:-.02em!important;
+  gap:9px!important;
+}
+.v53-ico{
+  width:28px;height:28px;border-radius:9px;flex:0 0 28px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#ecfdf3;color:#15803d;
+  border:1px solid rgba(22,138,64,.16);
+}
+html[data-theme="dark"] .v53-ico{
+  background:rgba(34,197,94,.14);color:#4ade80;border-color:rgba(34,197,94,.24);
+}
+.v53-ico svg{
+  width:15px;height:15px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+.v51-btns,.v52-row{
+  display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important;
+}
+.v52-row{
+  margin-top:8px!important;padding-top:8px!important;
+  border-top:1px solid rgba(16,18,16,.06)!important;
+}
+html[data-theme="dark"] .v52-row{border-top-color:rgba(255,255,255,.07)!important}
+.v51-btn,.v52-btn{
+  min-height:60px!important;
+  border-radius:14px!important;
+  padding:9px 6px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  font-size:11px!important;font-weight:700!important;letter-spacing:-.01em!important;
+  background:#f7f8f7!important;
+  color:#101210!important;
+  border:1px solid rgba(16,18,16,.07)!important;
+  transition:transform .12s ease,opacity .12s ease,background .15s ease!important;
+}
+.v51-btn svg,.v52-btn svg{
+  width:17px;height:17px;fill:none;stroke:#15803d;
+  stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;
+}
+html[data-theme="dark"] .v51-btn,html[data-theme="dark"] .v52-btn{
+  background:rgba(255,255,255,.055)!important;
+  color:#f3f4f6!important;
+  border-color:rgba(255,255,255,.085)!important;
+}
+html[data-theme="dark"] .v51-btn svg,html[data-theme="dark"] .v52-btn svg{stroke:#4ade80}
+.v51-btn:active,.v52-btn:active{transform:scale(.97)!important;opacity:.82!important}
+
+/* Tabular numbers across financial elements */
+.tabular,.price,.hero-val,.ai-v50-kpi b,.v51-badge,.v51-sub,.v52-summary{
+  font-variant-numeric:tabular-nums!important;
+}
+
+/* Smooth spring bottom sheet settle (no circle ripple) */
+@keyframes v53SheetUp{
+  from{transform:translateY(26px);opacity:.72}
+  to{transform:translateY(0);opacity:1}
+}
+@keyframes v53ScreenIn{
+  from{opacity:.86;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+#v52-ov.open #v52-sheet,
+.sheet-overlay.open .sheet{
+  animation:v53SheetUp .26s cubic-bezier(.22,1,.36,1) both;
+}
+.screen.active{
+  animation:v53ScreenIn .18s cubic-bezier(.22,1,.36,1) both;
+}
+.hero-card{
+  border:1px solid rgba(255,255,255,.11)!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 18px 36px -18px rgba(0,0,0,.45)!important;
+}
+.v53-empty{
+  text-align:center;padding:24px 16px;border-radius:16px;
+  border:1px dashed rgba(22,138,64,.24);background:rgba(22,138,64,.04);
+}
+.v53-empty svg{
+  width:28px;height:28px;fill:none;stroke:#15803d;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px;opacity:.9;
+}
+.v53-empty p{margin:0;font-size:12.5px;color:var(--muted,#6b7280);font-weight:600}
+
+@media (prefers-reduced-motion:reduce){
+  #v52-ov.open #v52-sheet,.sheet-overlay.open .sheet,.screen.active{animation:none!important}
+}
+</style>
+<script id="cp-premium-v53-js">
+/* ===== v53: UNIFIED EMERALD SVG ICONS FOR DATA VAULT & OWNER DAILY OPS ===== */
+(()=>{
+  const ICO = {
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    zrep:   '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    csv:    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h5"/>',
+    json:   '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    staff:  '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    waste:  '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
+    udhaar: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
+  };
+  const svg = k => `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
+
+  function polishVault(){
+    const card = document.querySelector('#screen-more .v51-card');
+    if (!card) return;
+    const title = card.querySelector('.v51-title');
+    if (title && !title.querySelector('.v53-ico')) {
+      title.innerHTML = `<span class="v53-ico">${svg('shield')}</span><span>10-Yr Data Vault &amp; Day Close</span>`;
+    }
+    const btns = [
+      ['#v51-z',        'zrep',   'Z-Report'],
+      ['#v51-csv',      'csv',    'CA GST CSV'],
+      ['#v51-json',     'json',   'FY Archive'],
+      ['#v52-b-staff',  'staff',  'Staff Hajri'],
+      ['#v52-b-waste',  'waste',  'Wastage'],
+      ['#v52-b-udhaar', 'udhaar', 'Udhaar']
+    ];
+    btns.forEach(([sel, k, lbl]) => {
+      const b = card.querySelector(sel);
+      if (!b || b.dataset.v53) return;
+      b.dataset.v53 = '1';
+      b.innerHTML = `${svg(k)}<span>${lbl}</span>`;
+    });
+  }
+
+  /* Strip leading emojis in v52 sheet titles for crisp designer look */
+  function polishSheetTitle(){
+    const t = document.getElementById('v52-title');
+    if (!t) return;
+    const txt = t.textContent || '';
+    if (/^[👷🗑️📒]/.test(txt)) t.textContent = txt.replace(/^[👷🗑️📒]\s*/, '');
+  }
+
+  const obs = new MutationObserver(() => { polishVault(); polishSheetTitle(); });
+  if (document.body) { obs.observe(document.body, { childList: true, subtree: true }); polishVault(); }
+  else document.addEventListener('DOMContentLoaded', () => { obs.observe(document.body, { childList: true, subtree: true }); polishVault(); });
+  setTimeout(polishVault, 600);
 })();
 </script>
 
