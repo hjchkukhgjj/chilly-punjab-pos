@@ -12591,5 +12591,223 @@ html[data-theme="dark"] #sheet-ai .chip[data-v50-chip]{
 })();
 </script>
 
+<style id="cp-10yr-v51-css">
+/* ===== v51: 10-YEAR OWNER SUITE (STORAGE METER + FY ARCHIVE + Z-REPORT GALLA CLOSING) ===== */
+.v51-card{
+  background:var(--card,#ffffff);
+  border:1px solid rgba(16,18,16,.07);
+  border-radius:18px;
+  padding:13px 14px;
+  margin:10px 0 12px;
+  box-shadow:0 1px 2px rgba(16,18,16,.03),0 8px 24px -14px rgba(16,18,16,.10);
+}
+html[data-theme="dark"] .v51-card{
+  background:#16191e;border-color:rgba(255,255,255,.09);
+}
+.v51-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
+}
+.v51-title{font-size:13.5px;font-weight:800;color:var(--text,#101210);display:flex;align-items:center;gap:7px}
+.v51-badge{
+  font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;
+  background:#ecfdf3;color:#15803d;border:1px solid #bbf7d0;
+  font-variant-numeric:tabular-nums;
+}
+.v51-badge.warn{background:#fef9c3;color:#854d0e;border-color:#fde047}
+.v51-badge.crit{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.v51-bar{
+  width:100%;height:7px;border-radius:999px;background:rgba(127,127,127,.16);overflow:hidden;margin:6px 0 7px;
+}
+.v51-fill{height:100%;border-radius:999px;background:#16a34a;transition:width .3s ease}
+.v51-fill.warn{background:#eab308}
+.v51-fill.crit{background:#dc2626}
+.v51-sub{font-size:11.5px;color:var(--muted,#6b7280);margin-bottom:9px;font-variant-numeric:tabular-nums}
+.v51-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.v51-btn{
+  border:1px solid rgba(22,138,64,.22);
+  background:rgba(22,138,64,.08);
+  color:#15803d;
+  border-radius:11px;padding:8px 6px;font-size:11.5px;font-weight:800;
+  cursor:pointer;text-align:center;line-height:1.15;
+}
+html[data-theme="dark"] .v51-btn{
+  background:rgba(34,197,94,.14);color:#4ade80;border-color:rgba(34,197,94,.28);
+}
+.v51-btn:active{opacity:.75}
+</style>
+<script id="cp-10yr-v51">
+/* ===== v51: 10-YEAR OWNER SUITE (STORAGE HEALTH, CA-READY FY CSV, Z-REPORT GALLA CLOSING) ===== */
+(()=>{
+  const SK = 'chilly_punjab_pos_v2';
+  const ZKEY = 'cp_z_reports_v51';
+  const EXP_KEY = 'cp_v31_expenses';
+  const LIMIT_BYTES = 5 * 1024 * 1024;
+  const fmt = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const getPos = () => (typeof state === 'object' && state && Array.isArray(state.bills)) ? state : (()=>{ try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (_) { return {}; } })();
+  const getExp = () => { try { return JSON.parse(localStorage.getItem(EXP_KEY)) || []; } catch (_) { return []; } };
+  const sameDay = (ds, ref = new Date()) => {
+    if (!ds) return false;
+    const d = new Date(ds);
+    return !isNaN(d) && d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  };
+  const amt = b => Number(b?.total ?? b?.grandTotal ?? 0) || 0;
+  const isCanc = b => /cancel|void|refund/i.test(String(b?.status || '')) || Boolean(b?.cancelled);
+  const isUpi = b => /upi|gpay|phonepe|paytm|qr/i.test(String(b?.payMethod || b?.paymentMethod || ''));
+  const isCard = b => /card|pos|debit|credit/i.test(String(b?.payMethod || b?.paymentMethod || ''));
+  const fyOf = ds => {
+    const d = new Date(ds);
+    if (isNaN(d)) return 'Unknown';
+    const y = d.getFullYear(), m = d.getMonth();
+    const start = m >= 3 ? y : y - 1;
+    return `FY ${start}-${String(start + 1).slice(-2)}`;
+  };
+
+  function storageStats(){
+    let totalBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        totalBytes += (k.length + v.length) * 2; // UTF-16 estimate worst-case / realistic browser quota check
+      }
+    } catch (_) {}
+    const pos = getPos();
+    const billCount = Array.isArray(pos.bills) ? pos.bills.length : 0;
+    const mb = totalBytes / (1024 * 1024);
+    const pct = Math.min(100, Math.round((totalBytes / LIMIT_BYTES) * 100));
+    return { totalBytes, mb, pct, billCount };
+  }
+
+  function exportGstrCsv(){
+    const pos = getPos();
+    const bills = Array.isArray(pos.bills) ? pos.bills : [];
+    if (!bills.length) { if (typeof toast === 'function') toast('Export ke liye koi bill nahi hai'); return; }
+    const esc = x => `"${String(x ?? '').replace(/"/g, '""')}"`;
+    const rows = ['Bill#,FY,Date,Time,Customer,GSTIN,Channel,Payment,Taxable,CGST,SGST,TotalGST,Discount,Packing,Total,Status'];
+    bills.forEach(b => {
+      const d = new Date(b.date || '');
+      const cg = Number(b.cgst) || 0, sg = Number(b.sgst) || 0;
+      rows.push([
+        esc(b.number ?? b.id), esc(fyOf(b.date)),
+        esc(isNaN(d) ? '' : d.toISOString().slice(0, 10)),
+        esc(isNaN(d) ? '' : d.toTimeString().slice(0, 5)),
+        esc(b.customerName || 'Walk-in'), esc(b.b2bGstin || ''),
+        esc(b.orderType || b.tableName || 'Dine-in'), esc(b.payMethod || 'Cash'),
+        esc((Number(b.taxable ?? b.subtotal) || 0).toFixed(2)),
+        esc(cg.toFixed(2)), esc(sg.toFixed(2)), esc((cg + sg).toFixed(2)),
+        esc((Number(b.discount) || 0).toFixed(2)), esc((Number(b.packing) || 0).toFixed(2)),
+        esc(amt(b).toFixed(2)), esc(isCanc(b) ? 'CANCELLED' : 'PAID')
+      ].join(','));
+    });
+    const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `chilly-punjab-CA-GSTR-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (typeof toast === 'function') toast(`CA GST CSV exported (${bills.length} bills)`);
+  }
+
+  function exportJsonArchive(){
+    const pos = getPos();
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: 'chilly-punjab-pos', fy: fyOf(new Date()), data: pos });
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `chilly-punjab-archive-${fyOf(new Date()).replace(/\s+/g, '')}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (typeof toast === 'function') toast('Full JSON Archive downloaded (Drive/PC pe save rakho)');
+  }
+
+  function buildZReportText(openingCash = 0){
+    const pos = getPos();
+    const all = (Array.isArray(pos.bills) ? pos.bills : []).filter(b => sameDay(b.date));
+    const valid = all.filter(b => !isCanc(b) && !b.isRefund);
+    const canc = all.filter(isCanc);
+    const total = valid.reduce((a, b) => a + amt(b), 0);
+    const cash = valid.filter(b => !isUpi(b) && !isCard(b)).reduce((a, b) => a + amt(b), 0);
+    const upi = valid.filter(isUpi).reduce((a, b) => a + amt(b), 0);
+    const card = valid.filter(isCard).reduce((a, b) => a + amt(b), 0);
+    const disc = valid.reduce((a, b) => a + (Number(b.discount) || 0), 0);
+    const gst = valid.reduce((a, b) => a + (Number(b.cgst) || 0) + (Number(b.sgst) || 0), 0);
+    const expP = getExp().filter(x => sameDay(x.date)).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    const expC = Array.isArray(pos.expenses) ? pos.expenses.filter(x => sameDay(x.date)).reduce((a, x) => a + (Number(x.amount ?? x.amt) || 0), 0) : 0;
+    const exp = expP + expC;
+    const expectedDrawer = openingCash + cash - exp;
+    return `🧾 *Chilly Punjab — Night Z-Report*\n📅 ${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}\n\n• Total Sales: *${fmt(total)}* (${valid.length} bills)\n• Cash Sales: ${fmt(cash)}\n• UPI Sales: ${fmt(upi)}${card ? `\n• Card Sales: ${fmt(card)}` : ''}\n• GST Collected: ₹${gst.toFixed(2)}\n• Discounts: ${fmt(disc)}\n• Cancelled Bills: ${canc.length}\n• Expenses Today: ${fmt(exp)}\n• Opening Galla: ${fmt(openingCash)}\n\n💰 *Expected Cash in Galla:* *${fmt(expectedDrawer)}*`;
+  }
+
+  function runZReport(){
+    const raw = prompt('Subah ka Opening Galla Cash (₹) likho (0 agar khali tha):', '0');
+    if (raw === null) return;
+    const opening = Math.max(0, Number(String(raw).replace(/[^\d.]/g, '')) || 0);
+    const txt = buildZReportText(opening);
+    try {
+      const log = JSON.parse(localStorage.getItem(ZKEY) || '[]');
+      log.unshift({ date: new Date().toISOString(), opening, text: txt });
+      localStorage.setItem(ZKEY, JSON.stringify(log.slice(0, 60)));
+    } catch (_) {}
+    if (confirm(txt.replace(/\*/g, '') + '\n\nWhatsApp par Owner ko bhejein?')) {
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    }
+  }
+
+  function injectCard(){
+    const more = document.getElementById('screen-more');
+    if (!more || more.querySelector('.v51-card')) return;
+    const st = storageStats();
+    const cls = st.pct >= 80 ? 'crit' : (st.pct >= 60 ? 'warn' : '');
+    const statusTxt = st.pct >= 80 ? `${st.pct}% FULL` : `${st.pct}% Used`;
+    const card = document.createElement('div');
+    card.className = 'v51-card';
+    card.innerHTML = `
+      <div class="v51-top">
+        <span class="v51-title">🛡️ 10-Yr Data Vault &amp; Day Close</span>
+        <span class="v51-badge ${cls}">${statusTxt}</span>
+      </div>
+      <div class="v51-bar"><div class="v51-fill ${cls}" style="width:${Math.max(4, st.pct)}%"></div></div>
+      <div class="v51-sub">${st.mb.toFixed(2)} MB / 5.00 MB phone storage · ${st.billCount} bills · Current ${fyOf(new Date())}</div>
+      <div class="v51-btns">
+        <button type="button" class="v51-btn" id="v51-z">Z-Report<br>Galla Close</button>
+        <button type="button" class="v51-btn" id="v51-csv">CA GST<br>CSV Export</button>
+        <button type="button" class="v51-btn" id="v51-json">FY JSON<br>Archive</button>
+      </div>`;
+    const anchor = more.querySelector('#cp-v22-pro-card') || more.querySelector('.pro-list') || more.querySelector('.page-title');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    else more.appendChild(card);
+    card.querySelector('#v51-z').onclick = runZReport;
+    card.querySelector('#v51-csv').onclick = exportGstrCsv;
+    card.querySelector('#v51-json').onclick = exportJsonArchive;
+  }
+
+  // Extend POS AI Assistant with Storage & Z-Report commands
+  const hookAi = () => {
+    if (typeof window.offlineEnglish === 'function' && !window.offlineEnglish._v51) {
+      const prev = window.offlineEnglish;
+      const wrapped = (text, note) => {
+        const s = String(text || '').toLowerCase();
+        if (/storage|space|memory|5\s*mb|quota|kitna data/.test(s)) {
+          const st = storageStats();
+          const estDaysLeft = st.billCount > 0 ? Math.max(0, Math.round(((LIMIT_BYTES - st.totalBytes) / Math.max(350, st.totalBytes / st.billCount)) / 35)) : 3650;
+          return {
+            reply: `💾 *Phone Storage Health*\n• Used: *${st.mb.toFixed(2)} MB* / 5.00 MB (${st.pct}%)\n• Total Bills Stored: ${st.billCount}\n• Estimated Safe Capacity Left: ~${estDaysLeft} days (at 35 bills/day)\n\n💡 *10-Yr Owner Tip:* Har saal March end par More → *FY JSON Archive* + *CA GST CSV* download karke Google Drive mein save rakho.`,
+            actions: []
+          };
+        }
+        if (/z[\s-]?report|galla|drawer|day\s*close|night\s*close/.test(s)) {
+          return { reply: buildZReportText(0), actions: [] };
+        }
+        return prev(text, note);
+      };
+      wrapped._v32 = true; wrapped._v36 = true; wrapped._v50 = true; wrapped._v51 = true;
+      window.offlineEnglish = wrapped;
+    }
+  };
+
+  window.cpOwnerV51 = { storageStats, exportGstrCsv, exportJsonArchive, buildZReportText, runZReport };
+  const t = setInterval(() => { injectCard(); hookAi(); }, 500);
+  setTimeout(() => clearInterval(t), 12000);
+  if (document.body) { injectCard(); hookAi(); }
+  else document.addEventListener('DOMContentLoaded', () => { injectCard(); hookAi(); });
+})();
+</script>
+
 </body>
 </html>
